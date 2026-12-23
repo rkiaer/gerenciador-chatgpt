@@ -80,7 +80,7 @@ impl Config {
             None => self.principal.clone().unwrap_or(Aparencia {
                 nome: "ChatGPT".into(),
                 icone: 0,
-                espessura: 0,
+                cor: 0x4d8dff,
                 ..Default::default()
             }),
             // Pasta criada pelo script: ainda sem nome de exibição.
@@ -616,12 +616,14 @@ mod testes {
     }
 
     #[test]
-    fn perfil_antigo_ganha_borda_e_principal_nao() {
+    fn borda_padrao_distingue_a_conta_principal() {
         let c: Config =
             serde_json::from_str(r#"{"perfis":{"ti":{"nome":"TI","icone":3}}}"#).unwrap();
         let a = c.aparencia(&Some("ti".into()));
         assert_eq!((a.nome.as_str(), a.icone, a.espessura), ("TI", 3, 4));
-        assert_eq!(c.aparencia(&None).espessura, 0);
+        let principal = c.aparencia(&None);
+        assert_eq!(principal.espessura, 4);
+        assert_ne!(principal.cor, a.cor);
     }
 
     #[test]
