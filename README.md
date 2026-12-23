@@ -83,7 +83,7 @@ Este projeto foi inspirado no
 que faz o mesmo no macOS com um script Bash. O código daqui foi escrito do zero para o
 Windows.
 
-## Créditos
+## Licença
 
-A fonte [Geist](https://github.com/vercel/geist-font) é distribuída sob a
+Código sob a licença [MIT](LICENSE). A fonte [Geist](https://github.com/vercel/geist-font) é distribuída sob a
 [SIL Open Font License 1.1](gerenciador/assets/OFL.txt).
