@@ -1,0 +1,67 @@
+Extraido do registro da sessao. Dados pessoais e caminhos locais ocultos; horarios em UTC.
+
+### 2026-12-23 19:17:20 UTC | Bash | Testa, cria o commit e publica a versão v0.2.1 com o executável
+
+--- comando
+set -e
+export RUSTFLAGS="--remap-path-prefix=$(cygpath -w $HOME)=~"
+(cd gerenciador && cargo test --locked 2>&1 | grep "test result" && cargo build --release --locked 2>&1 | tail -1)
+cmp gerenciador/target/release/gerenciador-chatgpt.exe gerenciador-chatgpt.exe && echo "exe confere"
+git diff -- gerenciador/src
+git add gerenciador/Cargo.lock gerenciador/Cargo.toml gerenciador/src/nucleo.rs
+git commit -q -m "Deixa todos os perfis com borda por padrão
+
+A conta principal nascia sem borda e parecia uma falha.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+git tag -a v0.2.1 -m "v0.2.1"
+git push -q origin main v0.2.1
+H=$(sha256sum gerenciador-chatgpt.exe | cut -d' ' -f1)
+gh release create v0.2.1 gerenciador-chatgpt.exe --title "v0.2.1" --notes "- Todos os perfis, inclusive a conta principal, agora têm borda por padrão. As bordas já configuradas não mudam.
+- O código passa a incluir a licença MIT.
+
+O executável não é assinado, e o SmartScreen pode exibir um aviso.
+
+SHA-256: \`$H\`"
+gh release view --json tagName,assets --jq '.tagName,(.assets[]|.name+" "+.digest)'; echo $H; git status -sb
+
+--- saida
+test result: ok. 6 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.02s
+    Finished `release` profile [optimized] target(s) in 0.53s
+exe confere
+diff --git a/gerenciador/src/nucleo.rs b/gerenciador/src/nucleo.rs
+index 7711f36..d0965cb 100644
+--- a/gerenciador/src/nucleo.rs
++++ b/gerenciador/src/nucleo.rs
+@@ -80,7 +80,7 @@ impl Config {
+             None => self.principal.clone().unwrap_or(Aparencia {
+                 nome: "ChatGPT".into(),
+                 icone: 0,
+-                espessura: 0,
++                cor: 0x4d8dff,
+                 ..Default::default()
+             }),
+             // Pasta criada pelo script: ainda sem nome de exibição.
+@@ -616,12 +616,14 @@ mod testes {
+     }
+
+     #[test]
+-    fn perfil_antigo_ganha_borda_e_principal_nao() {
++    fn borda_padrao_distingue_a_conta_principal() {
+         let c: Config =
+             serde_json::from_str(r#"{"perfis":{"ti":{"nome":"TI","icone":3}}}"#).unwrap();
+         let a = c.aparencia(&Some("ti".into()));
+         assert_eq!((a.nome.as_str(), a.icone, a.espessura), ("TI", 3, 4));
+-        assert_eq!(c.aparencia(&None).espessura, 0);
++        let principal = c.aparencia(&None);
++        assert_eq!(principal.espessura, 4);
++        assert_ne!(principal.cor, a.cor);
+     }
+
+     #[test]
+https://github.com/rkiaer/gerenciador-chatgpt/releases/tag/v0.2.1
+v0.2.1
+gerenciador-chatgpt.exe sha256:9c04b92fc412fff2a51fbc31acf2bd72bbf52f2ea4505294022004eff8292d6f
+9c04b92fc412fff2a51fbc31acf2bd72bbf52f2ea4505294022004eff8292d6f
+## main...origin/main
+

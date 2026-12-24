@@ -1,0 +1,31 @@
+Extraido do registro da sessao. Dados pessoais e caminhos locais ocultos; horarios em UTC.
+
+### 2026-12-22 22:03:57 UTC | Bash | Mede o tempo de cada varredura de processos
+
+--- comando
+cd <PROJETO>/gerenciador
+python - <<'EOF'
+p='src/nucleo.rs'; s=open(p,encoding='utf-8').read()
+s=s.replace('''    /// Abre o ChatGPT de verdade''','''    /// `cargo test tempo_varredura -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn tempo_varredura() {
+        for _ in 0..4 {
+            let t = Instant::now();
+            let n = varrer(Path::new("x"), &[]).len();
+            println!("{n} em {:?}", t.elapsed());
+        }
+    }
+
+    /// Abre o ChatGPT de verdade''')
+open(p,'w',encoding='utf-8',newline='\n').write(s)
+EOF
+cargo test tempo_varredura -- --ignored --nocapture 2>&1 | grep " em "; tasklist | wc -l
+
+--- saida
+1 em 31.3256ms
+1 em 28.3787ms
+1 em 28.066ms
+1 em 27.8183ms
+457
+

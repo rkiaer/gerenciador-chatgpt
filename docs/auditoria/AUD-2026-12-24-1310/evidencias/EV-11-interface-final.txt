@@ -1,0 +1,86 @@
+Extraido do registro da sessao. Dados pessoais e caminhos locais ocultos; horarios em UTC.
+
+### 2026-12-22 22:12:48 UTC | PowerShell | Confirma a exclusão, fecha o app e copia o executável para a pasta principal
+
+--- comando
+$t="<TEMP>"
+$r="$HOME\.chatgpt-contas"
+for($i=0;$i -lt 40 -and (Test-Path "$r\teste-acao");$i++){ Start-Sleep 1 }
+"pasta existe: $(Test-Path "$r\teste-acao")"; Start-Sleep 1
+Get-Content "$r\gerenciador.json" -Raw
+. "$t\ui.ps1"; Nomes; Clicar 'Ajuda'; Clicar 'Como funciona'; Foto "$t\6.png"; Clicar 'OK'; Clicar 'Fechar'; Start-Sleep 1
+"gerenciador fechou: $(-not (Get-Process gerenciador-chatgpt -ErrorAction Ignore))"
+"itens de teste na raiz: $((Get-ChildItem $r).Name -join ',')"
+Copy-Item <PROJETO>\gerenciador\target\release\gerenciador-chatgpt.exe <PROJETO>\ -Force
+(Get-Item <PROJETO>\gerenciador-chatgpt.exe).VersionInfo | Format-List ProductName,CompanyName,LegalCopyright,FileVersion
+"principal viva: $([bool](Get-Process -Id 41012 -ErrorAction Ignore))"
+Get-ChildItem $env:TEMP -Directory -Filter 'gerenciador-*' | Select-Object -Expand Name
+Get-FileHash <PROJETO>\abrir-chatgpt.ps1 | Select-Object -Expand Hash
+exit 0
+
+--- saida
+pasta existe: False
+{
+  "ingles": false,
+  "principal": null,
+  "perfis": {}
+}
+Custom: | Button:Fechar | Button:Maximizar | Button:Minimizar | Button:Idioma | Button:Ajuda | Button:Perfis | Button:Novo perfil | Button:Sessões | Button:Configurações | Button:Mais opções: ChatGPT | Button:Parar: ChatGPT | Button:Trazer à frente: ChatGPT | Button:Adicionar perfil
+gerenciador fechou: True
+itens de teste na raiz: gerenciador.json
+
+ProductName    : Gerenciador do ChatGPT
+CompanyName    : <EMPRESA>
+LegalCopyright : Raul Kiaer, <EMPRESA>
+FileVersion    : 0.1.0
+
+principal viva: True
+191032B62EE1794BC695F2239421310A6142EEFD09193EE0EE6CC9BD9C212602
+
+### 2026-12-22 22:12:49 UTC | Bash | Roda os testes unitários na versão final
+
+--- comando
+cargo test 2>&1 | grep "test result"
+
+--- saida
+test result: ok. 4 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+### 2026-12-22 22:13:10 UTC | PowerShell | Testa maximizar e tamanho mínimo e limpa os arquivos de compilação
+
+--- comando
+$t="<TEMP>"
+explorer.exe <PROJETO>\gerenciador-chatgpt.exe; Start-Sleep 3
+. "$t\ui.ps1"
+Add-Type -AssemblyName System.Windows.Forms
+function Tam { $r=New-Object Jan+R; [void][Jan]::GetWindowRect((Jh),[ref]$r); "$($r.L),$($r.T) $($r.Rr-$r.L)x$($r.B-$r.T)" }
+"normal $(Tam)"; Clicar 'Maximizar'; Start-Sleep 1
+"max $(Tam) area util $([Windows.Forms.Screen]::FromHandle((Jh)).WorkingArea)"
+Clicar 'Restaurar'; Start-Sleep 1; "restaurada $(Tam)"
+$tp=(Raizw).GetSupportedPatterns().ProgrammaticName -join ','; "padroes: $tp"
+Add-Type 'using System; using System.Runtime.InteropServices; public class W3 { [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h,IntPtr a,int x,int y,int w,int c,uint f); }'
+[void][W3]::SetWindowPos((Jh),0,0,0,560,420,0x16); Start-Sleep 1; "minima $(Tam)"; Foto "$t\min.png"
+Clicar 'Fechar'
+$u=(Get-ChildItem <PROJETO>\gerenciador\target -Recurse -File | Measure-Object Length -Sum).Sum/1GB
+"target: $([math]::Round($u,2)) GB"
+Push-Location <PROJETO>\gerenciador; cargo clean 2>&1 | Select-Object -Last 1; Pop-Location
+Get-ChildItem <PROJETO>,<PROJETO>\gerenciador -Force | Select-Object -Expand FullName
+exit 0
+
+--- saida
+normal 650,330 620x540
+max -8,-8 1936x1184 area util {X=0,Y=0,Width=1920,Height=1168}
+restaurada 650,330 620x540
+padroes: WindowPatternIdentifiers.Pattern,TransformPatternIdentifiers.Pattern
+minima 650,330 560x420
+target: 3 GB
+     Removed 5099 files, 3.0GiB total
+<PROJETO>\gerenciador
+<PROJETO>\abrir-chatgpt.ps1
+<PROJETO>\gerenciador-chatgpt.exe
+<PROJETO>\gerenciador\assets
+<PROJETO>\gerenciador\src
+<PROJETO>\gerenciador\.gitignore
+<PROJETO>\gerenciador\build.rs
+<PROJETO>\gerenciador\Cargo.lock
+<PROJETO>\gerenciador\Cargo.toml
+

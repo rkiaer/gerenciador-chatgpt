@@ -1,0 +1,140 @@
+Extraido do registro da sessao. Dados pessoais e caminhos locais ocultos; horarios em UTC.
+
+### 2026-12-22 22:09:23 UTC | Bash | Ajusta rótulos e ícones e recompila
+
+--- comando
+cd <PROJETO>/gerenciador
+taskkill //IM gerenciador-chatgpt.exe >/dev/null
+python - <<'EOF'
+p='src/main.rs'; s=open(p,encoding='utf-8').read()
+def r(a,b,n=1):
+    global s
+    assert s.count(a)==n,(a,s.count(a)); s=s.replace(a,b)
+r('''        let livre = !self.ocupados.contains(chave) && self.retrato.is_some();
+''','''        let livre = !self.ocupados.contains(chave) && self.retrato.is_some();
+        let nome = self.config.aparencia(chave).nome;
+''')
+r('''                    texto: self.t("Parar", "Stop"),
+                    tamanho: vec2(88.0, 32.0),''','''                    texto: self.t("Parar", "Stop"),
+                    rotulo: &format!("{}: {nome}", self.t("Parar", "Stop")),
+                    tamanho: vec2(88.0, 32.0),''')
+r('''                let b = Botao { icone, texto, tamanho, fundo: DESTAQUE, cor: SOBRE_DESTAQUE, ..Default::default() };''','''                let rotulo = &format!("{texto}: {nome}");
+                let b = Botao { icone, texto, rotulo, tamanho, fundo: DESTAQUE, cor: SOBRE_DESTAQUE, ..Default::default() };''')
+r('''                    rotulo: app.t("Mais opções", "More options"),''','''                    rotulo: &format!("{}: {}", app.t("Mais opções", "More options"), app.config.aparencia(&chave).nome),''')
+r('''Botao { icone, rotulo, tamanho, fundo: Color32::TRANSPARENT, ..Default::default() }.mostrar(ui)''','''Botao { icone, rotulo, tamanho, glifo: 10.0, fundo: Color32::TRANSPARENT, ..Default::default() }.mostrar(ui)''')
+open(p,'w',encoding='utf-8',newline='\n').write(s)
+p='src/estilo.rs'; s=open(p,encoding='utf-8').read()
+r('''    pub seta: bool,
+''','''    /// Tamanho do ícone.
+    pub glifo: f32,
+    pub seta: bool,
+''')
+r('''            seta: false,
+''','''            glifo: 14.0,
+            seta: false,
+''')
+r("simbolo(14.0), cor","simbolo(self.glifo), cor")
+open(p,'w',encoding='utf-8',newline='\n').write(s)
+EOF
+cargo build --release 2>&1 | grep -E "^(error|warning)|Finished" -A7
+
+--- saida
+    Finished `release` profile [optimized] target(s) in 18.26s
+
+### 2026-12-22 22:09:27 UTC | PowerShell | Cria um perfil de teste, abre-o e percorre as abas pela interface
+
+--- comando
+$t="<TEMP>"
+explorer.exe <PROJETO>\gerenciador\target\release\gerenciador-chatgpt.exe
+Start-Sleep 3
+. "$t\ui.ps1"
+Clicar 'Novo perfil'; Foto "$t\2.png"
+Digitar 'chatgpt'; Clicar 'Criar perfil'; Foto "$t\3.png"
+Digitar 'Teste Ação'; Clicar 'Criar perfil'; Start-Sleep 1; Nomes
+"--- abrir"; Clicar 'Abrir: Teste Ação'; Foto "$t\4.png"; Start-Sleep 9
+Foto "$t\5.png"; Nomes
+Get-CimInstance Win32_Process -Filter "Name='ChatGPT.exe'" | Where-Object { $_.CommandLine -notlike '*--type=*' } | ForEach-Object { "$($_.ProcessId) $($_.CommandLine.Substring(100))" }
+Clicar 'Sessões'; Foto "$t\6.png"
+Clicar 'Configurações'; Foto "$t\7.png"
+Clicar 'Perfis'; Clicar 'Mais opções: Teste Ação'; Foto "$t\8.png"; Nomes
+exit 0
+
+--- saida
+Custom: | Button:Fechar | Button:Maximizar | Button:Minimizar | Button:Idioma | Button:Ajuda | Button:Perfis | Button:Novo perfil | Button:Sessões | Button:Configurações | Button:Mais opções: ChatGPT | Button:Parar: ChatGPT | Button:Trazer à frente: ChatGPT | Button:Mais opções: Teste Ação | Button:Abrir: Teste Ação | Button:Adicionar perfil
+--- abrir
+Custom: | Button:Fechar | Button:Maximizar | Button:Minimizar | Button:Idioma | Button:Ajuda | Button:Perfis | Button:Novo perfil | Button:Sessões | Button:Configurações | Button:Mais opções: ChatGPT | Button:Parar: ChatGPT | Button:Trazer à frente: ChatGPT | Button:Mais opções: Teste Ação | Button:Parar: Teste Ação | Button:Trazer à frente: Teste Ação | Button:Adicionar perfil
+MethodInvocationException:
+Line |
+  10 |  … ForEach-Object { "$($_.ProcessId) $($_.CommandLine.Substring(100))" }
+     |                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Exception calling "Substring" with "1" argument(s): "startIndex cannot be larger than length of string. (Parameter 'startIndex')"
+41012
+27360 -data-dir=C:\Users\<USUARIO>\.chatgpt-contas\teste-acao\perfil
+Custom: | Button:Fechar | Button:Maximizar | Button:Minimizar | Button:Idioma | Button:Ajuda | Button:Perfis | Button:Novo perfil | Button:Sessões | Button:Configurações | Button:Mais opções: ChatGPT | Button:Parar: ChatGPT | Button:Trazer à frente: ChatGPT | Button:Mais opções: Teste Ação | Menu: | Button:Editar nome e ícone | Button:Abrir pasta de dados | Button:Excluir (pare o perfil antes)(off) | Button:Parar: Teste Ação | Button:Trazer à frente: Teste Ação | Button:Adicionar perfil
+
+### 2026-12-22 22:10:24 UTC | PowerShell | Testa trazer à frente, editar, idioma, parar e excluir com o perfil de teste
+
+--- comando
+$t="<TEMP>"
+. "$t\ui.ps1"
+Add-Type 'using System; using System.Runtime.InteropServices; public class W2 { [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h,int c); [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h); }'
+$c=Get-Process ChatGPT | Where-Object { $_.MainWindowHandle -ne 0 -and $_.Id -ne 41012 } | Select-Object -First 1
+$h=$c.MainWindowHandle
+Clicar 'Mais opções: Teste Ação'
+[void][W2]::ShowWindow($h,6); Start-Sleep 1; "minimizada: $([W2]::IsIconic($h))"
+Clicar 'Trazer à frente: Teste Ação'; Start-Sleep 1; "apos trazer, minimizada: $([W2]::IsIconic($h)) em primeiro plano: $([Jan]::GetForegroundWindow() -eq $h)"
+Clicar 'Mais opções: Teste Ação'; Clicar 'Editar nome e ícone'; Foto "$t\9.png"
+Digitar '<NOME DE TESTE>'; Clicar 'Ícone 4'; Clicar 'Salvar'
+Clicar 'Idioma'; Clicar 'English'; Foto "$t\10.png"
+Clicar 'Language'; Clicar 'Português'
+Clicar 'Parar: <NOME DE TESTE>'; Foto "$t\11.png"
+$s=[Diagnostics.Stopwatch]::StartNew(); Clicar 'Parar'
+while((Nomes) -notlike '*Abrir: <NOME DE TESTE>*' -and $s.Elapsed.TotalSeconds -lt 15){ Start-Sleep -Milliseconds 200 }
+"parou em $([math]::Round($s.Elapsed.TotalSeconds,1)) s; processo vivo: $([bool](Get-Process -Id $c.Id -ErrorAction Ignore)); principal viva: $([bool](Get-Process -Id 41012 -ErrorAction Ignore))"
+Get-Content "$HOME\.chatgpt-contas\gerenciador.json"
+Clicar 'Mais opções: <NOME DE TESTE>'; Clicar 'Excluir perfil'; Foto "$t\12.png"
+Clicar 'Excluir'; Start-Sleep 4; Foto "$t\13.png"
+"pasta existe: $(Test-Path $HOME\.chatgpt-contas\teste-acao)"
+Get-Content "$HOME\.chatgpt-contas\gerenciador.json"
+$b=New-Object Drawing.Bitmap 1860,2160; $gr=[Drawing.Graphics]::FromImage($b); $i=0
+foreach($n in 2,3,4,5,6,7,8,9,10,11,12,13){ $im=[Drawing.Image]::FromFile("$t\$n.png"); $gr.DrawImage($im,($i%3)*620,[math]::Floor($i/3)*540,615,535); $im.Dispose(); $i++ }
+$b.Save("$t\todas.png")
+exit 0
+
+--- saida
+minimizada: True
+apos trazer, minimizada: False em primeiro plano: True
+MethodInvocationException: <TEMP>\ui.ps1:18
+Line |
+  18 |  … ; return }; $e.GetCurrentPattern([Windows.Automation.InvokePattern]:: …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Exception calling "GetCurrentPattern" with "1" argument(s): "Unsupported Pattern."
+NAO ACHEI Português
+NAO ACHEI Parar: <NOME DE TESTE>
+NAO ACHEI Parar
+parou em 15.1 s; processo vivo: True; principal viva: True
+{
+  "ingles": true,
+  "principal": null,
+  "perfis": {
+    "teste-acao": {
+      "nome": "<NOME DE TESTE>",
+      "icone": 1
+    }
+  }
+}
+NAO ACHEI Mais opções: <NOME DE TESTE>
+NAO ACHEI Excluir perfil
+NAO ACHEI Excluir
+pasta existe: True
+{
+  "ingles": true,
+  "principal": null,
+  "perfis": {
+    "teste-acao": {
+      "nome": "<NOME DE TESTE>",
+      "icone": 1
+    }
+  }
+}
+

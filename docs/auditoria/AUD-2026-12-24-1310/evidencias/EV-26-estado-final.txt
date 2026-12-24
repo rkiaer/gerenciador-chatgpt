@@ -1,0 +1,25 @@
+Estado em 2026-12-24 (UTC-3)
+ead2488 2026-12-23 16:17:29 -0300 Deixa todos os perfis com borda por padrão
+e807a74 2026-12-23 15:55:15 -0300 Adiciona a licença MIT
+2c09a98 2026-12-23 15:54:15 -0300 Gerenciador de perfis do ChatGPT Desktop para Windows
+v0.2.0          v0.2.0
+v0.2.1          v0.2.1
+## main...origin/main
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo 1.99.1 (5f94df478 2026-08-27)
+git version 2.55.0.windows.5
+gh version 2.102.1 (2026-10-20)
+PowerShell 7.6.11
+Visual Studio Build 18.13.12514.329 (vswhere)
+Microsoft Windows [Version 10.0.26300.10191]
+ChatGPT Desktop 26.1218.6710.0
+Digest do executavel na release v0.2.1:
+sha256:9c04b92fc412fff2a51fbc31acf2bd72bbf52f2ea4505294022004eff8292d6f
+9c04b92fc412fff2a51fbc31acf2bd72bbf52f2ea4505294022004eff8292d6f *gerenciador-chatgpt.exe
+Assinatura do executavel: NotSigned
+Copia do usuario fora do projeto: 0.2.0
+Nome do usuario no executavel (ASCII / UTF-16):
+0
+0
+Compilacao local sem RUSTFLAGS (nao publicada):
+435

@@ -1,0 +1,20 @@
+Extraido do registro da sessao. Dados pessoais e caminhos locais ocultos; horarios em UTC.
+
+### 2026-12-23 19:11:43 UTC | PowerShell | Procura certificados de assinatura de código e o signtool
+
+--- comando
+"--- certificados de assinatura de codigo"
+Get-ChildItem Cert:\CurrentUser\My,Cert:\LocalMachine\My -CodeSigningCert -ErrorAction Ignore | Format-List Subject,Issuer,NotAfter,HasPrivateKey
+"total: $(@(Get-ChildItem Cert:\CurrentUser\My,Cert:\LocalMachine\My -CodeSigningCert -ErrorAction Ignore).Count)"
+"--- signtool"
+Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" -ErrorAction Ignore | Select-Object -Expand FullName
+(Get-AuthenticodeSignature <PROJETO>\gerenciador-chatgpt.exe).Status
+exit 0
+
+--- saida
+--- certificados de assinatura de codigo
+total: 0
+--- signtool
+C:\Program Files (x86)\Windows Kits\10\bin\10.0.26100.0\x64\signtool.exe
+NotSigned
+

@@ -1,0 +1,145 @@
+Extraido do registro da sessao. Dados pessoais e caminhos locais ocultos; horarios em UTC.
+
+### 2026-12-22 21:26:47 UTC | PowerShell | Abre uma segunda instância do ChatGPT com perfil temporário e confere se fica isolada
+
+--- comando
+$root = "<TEMP>\wintest"
+$h="$root\home"; $u="$root\profile"
+New-Item -ItemType Directory -Force $h,$u | Out-Null
+$pkg=(Get-AppxPackage OpenAI.Codex).InstallLocation
+$exe="$pkg\app\ChatGPT.exe"
+$before=@(Get-CimInstance Win32_Process -Filter "Name='ChatGPT.exe'" | Select-Object -Expand ProcessId)
+$env:CODEX_HOME=$h; $env:CODEX_ELECTRON_USER_DATA_PATH=$u
+$p=Start-Process $exe -ArgumentList "--user-data-dir=`"$u`"" -PassThru
+"iniciado pid $($p.Id)"
+Start-Sleep 30
+$p.Refresh(); "vivo: $(-not $p.HasExited) exit: $(if($p.HasExited){$p.ExitCode}) titulo: $($p.MainWindowTitle) hwnd: $($p.MainWindowHandle)"
+"antigos ainda vivos: $(@($before | Where-Object { Get-Process -Id $_ -ErrorAction Ignore }).Count) de $($before.Count)"
+"--- novos processos"
+$all=Get-CimInstance Win32_Process
+$tree=@($p.Id); do { $n=$tree.Count; $tree+=@($all | Where-Object { $_.ParentProcessId -in $tree -and $_.ProcessId -notin $tree } | Select-Object -Expand ProcessId) } while($tree.Count -gt $n)
+$all | Where-Object ProcessId -in $tree | ForEach-Object { "$($_.ProcessId) <- $($_.ParentProcessId) $($_.Name) $([regex]::Match([string]$_.CommandLine,'--type=\S+').Value) $([regex]::Match([string]$_.CommandLine,'--user-data-dir=("[^"]+"|\S+)').Value)" }
+"--- home"; Get-ChildItem $h -Force | Select-Object -Expand Name
+"--- profile"; Get-ChildItem $u -Force | Select-Object -First 40 -Expand Name
+"auth.json no perfil novo: $(Test-Path $h\auth.json)"
+exit 0
+
+--- saida
+iniciado pid 9796
+vivo: True exit:  titulo: ChatGPT hwnd: 14749022
+antigos ainda vivos: 12 de 12
+--- novos processos
+9796 <- 38612 ChatGPT.exe  --user-data-dir="<TEMP>\wintest\profile"
+19352 <- 9796 ChatGPT.exe --type=crashpad-handler --user-data-dir=<TEMP>\wintest\profile
+20172 <- 9796 ChatGPT.exe --type=gpu-process --user-data-dir="<TEMP>\wintest\profile"
+30656 <- 9796 ChatGPT.exe --type=utility --user-data-dir="<TEMP>\wintest\profile"
+31424 <- 9796 ChatGPT.exe --type=utility --user-data-dir="<TEMP>\wintest\profile"
+30432 <- 9796 ChatGPT.exe --type=utility --user-data-dir="<TEMP>\wintest\profile"
+28116 <- 9796 ChatGPT.exe --type=renderer --user-data-dir="<TEMP>\wintest\profile"
+33328 <- 9796 ChatGPT.exe --type=renderer --user-data-dir="<TEMP>\wintest\profile"
+41148 <- 9796 ChatGPT.exe --type=renderer --user-data-dir="<TEMP>\wintest\profile"
+8012 <- 30432 codex.exe
+6536 <- 8012 conhost.exe
+39588 <- 8012 git.exe
+41340 <- 39588 conhost.exe
+43992 <- 39588 git.exe
+38012 <- 9796 ChatGPT.exe --type=utility --user-data-dir="<TEMP>\wintest\profile"
+--- home
+.sandbox
+.tmp
+plugins
+skills
+sqlite
+tmp
+vendor_imports
+.codex-global-state.json
+.codex-global-state.json.bak
+config.toml
+goals_1.sqlite
+goals_1.sqlite-shm
+goals_1.sqlite-wal
+installation_id
+logs_2.sqlite
+logs_2.sqlite-shm
+logs_2.sqlite-wal
+memories_1.sqlite
+memories_1.sqlite-shm
+memories_1.sqlite-wal
+queue_1.sqlite
+queue_1.sqlite-shm
+queue_1.sqlite-wal
+state_5.sqlite
+state_5.sqlite-shm
+state_5.sqlite-wal
+--- profile
+ActorSafetyLists
+AmountExtractionHeuristicRegexes
+CaptchaProviders
+CertificateRevocation
+component_crx_cache
+Crashpad
+Crowd Deny
+Default
+extensions_crx_cache
+FileTypePolicies
+GPUPersistentCache
+GrShaderCache
+hyphen-data
+MEIPreload
+OnDeviceHeadSuggestModel
+OptGuidePredictionModels
+OptimizationHints
+OriginTrials
+PKIMetadata
+Safe Browsing
+SafetyTips
+segmentation_platform
+sentry
+ShaderCache
+SSLErrorAssistant
+Subresource Filter
+TrustTokenKeyCommitments
+WasmTtsEngine
+WidevineCdm
+ZxcvbnData
+Last Browser
+Last Version
+Local State
+lockfile
+statsig-state.json
+statsig-state.json.bak
+auth.json no perfil novo: False
+
+### 2026-12-22 21:27:28 UTC | PowerShell | Lê a tela da janela de teste e encerra apenas os processos do teste
+
+--- comando
+$root = "<TEMP>\wintest"
+$main=Get-CimInstance Win32_Process -Filter "ProcessId=9796"
+if(-not $main -or $main.CommandLine -notlike "*wintest*"){ "pid 9796 nao e mais a instancia de teste"; exit 0 }
+"--- textos da janela de teste"
+try {
+ Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes -ErrorAction Stop
+ $w=[Windows.Automation.AutomationElement]::FromHandle((Get-Process -Id 9796).MainWindowHandle)
+ $w.FindAll([Windows.Automation.TreeScope]::Descendants,[Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name } | Where-Object { $_ } | Select-Object -Unique -First 30
+} catch { "UIA falhou: $_" }
+$all=Get-CimInstance Win32_Process
+$tree=@(9796); do { $n=$tree.Count; $tree+=@($all | Where-Object { $_.ParentProcessId -in $tree -and $_.ProcessId -notin $tree -and $_.CreationDate -ge $main.CreationDate } | Select-Object -Expand ProcessId) } while($tree.Count -gt $n)
+$tree | ForEach-Object { Stop-Process -Id $_ -Force -Confirm:$false -ErrorAction SilentlyContinue }
+for($i=0;$i -lt 10 -and @(Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like "*wintest\profile*" -and $_.ProcessId -ne $PID }).Count;$i++){ Start-Sleep -Milliseconds 500 }
+"--- depois"
+"restantes do teste: $(@(Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'ChatGPT.exe' -and $_.CommandLine -like '*wintest*' }).Count)"
+"original (41012) vivo: $([bool](Get-Process -Id 41012 -ErrorAction Ignore))"
+"auth.json no teste: $(Test-Path $root\home\auth.json)"
+exit 0
+
+--- saida
+--- textos da janela de teste
+ChatGPT
+Minimize
+Restore
+Close
+--- depois
+restantes do teste: 0
+original (41012) vivo: True
+auth.json no teste: False
+

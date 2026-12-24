@@ -1,0 +1,263 @@
+Extraido do registro da sessao. Dados pessoais e caminhos locais ocultos; horarios em UTC.
+
+### 2026-12-22 21:25:08 UTC | Bash | Clona o repositório na pasta temporária e mostra README e arquivos
+
+--- comando
+D="<TEMP>/repo"; git clone --depth 20 https://github.com/ccheney/chatgpt-multi-account "$D" 2>&1; cd "$D" && git log --format='%h %ad %s' --date=short | head -20; git ls-files | xargs wc -c; cat README.md; curl -s https://api.github.com/repos/ccheney/chatgpt-multi-account | grep -E '"(description|stargazers_count|created_at|pushed_at|archived|forks_count)"'
+
+--- saida
+Cloning into '<TEMP>/repo'...
+7d6dfc1 2026-10-26 Prevent process checks from matching themselves
+2a98b10 2026-10-26 Document and validate the first packaged release
+6912e5c 2026-10-26 Merge pull request #4 from JMacLulich/fix-new-cli-path-and-thread-history
+6149cf9 2026-10-26 Cover shared history backups, SQLite locking, and launch isolation
+66cdf53 2026-10-26 Merge main and reuse validated bundled CLI resolver
+089a9c9 2026-10-26 Merge pull request #3 from Aniket-Mishra/codex_cli_not_executable_error_fix
+c2a85a3 2026-10-26 Validate bundled CLI files and cover bundle compatibility
+f478b14 2026-10-01 Find the bundled CLI in its new location and share thread_history with --symlink-history
+0b615c7 2026-09-28 Fix bundled codex cli not found error
+6fa8815 2026-07-09 Support renamed ChatGPT desktop app
+0650fb5 2026-06-26 Initial codex multi-account launcher
+  668 .github/workflows/test.yml
+   25 .gitignore
+ 1562 CHANGELOG.md
+ 1085 LICENSE
+ 5846 README.md
+26482 codex-multi-account.sh
+16711 tests/test_launcher.py
+52379 total
+# ChatGPT Multi-Account Desktop Launcher
+
+Run additional ChatGPT Desktop windows on macOS with separate OAuth accounts.
+The launcher supports the current ChatGPT app, which replaced the Codex app,
+as well as legacy `Codex.app` installations.
+
+This is an unsupported local workaround. By default it creates a clean isolated
+Codex home and Chromium profile for the extra account. It does not symlink or
+share history unless you explicitly opt in.
+
+The renamed app still uses Codex internals such as `~/.codex`, the bundled
+`codex` CLI, and `~/Library/Application Support/Codex`. The secondary directory
+names below intentionally retain `Codex` so existing accounts keep working.
+
+## Quick Start
+
+Requires macOS, Bash (the system `/bin/bash` works), an installed ChatGPT/Codex
+desktop app that includes the Codex CLI, and an existing primary `~/.codex`
+home. Open the normal app and sign in before setting up a second account.
+
+Download the launcher from the [latest release](https://github.com/ccheney/chatgpt-multi-account/releases/latest):
+
+```bash
+curl -fL -o codex-multi-account.sh \
+  https://github.com/ccheney/chatgpt-multi-account/releases/latest/download/codex-multi-account.sh
+chmod +x ./codex-multi-account.sh
+./codex-multi-account.sh --dry-run
+./codex-multi-account.sh
+```
+
+Releases also include a `.tar.gz` archive with the launcher, documentation,
+license, and tests, plus `SHA256SUMS` for verifying the downloads. See the
+[changelog](CHANGELOG.md) for release details.
+
+The default secondary account uses:
+
+- `~/.codex-multi-2`
+- `~/Library/Application Support/Codex-Multi-2`
+
+After the new ChatGPT window opens, sign in with your second account.
+
+The script checks `ChatGPT.app` in `/Applications` and `~/Applications` before
+checking legacy `Codex.app` bundles in those locations. It accepts both bundled
+CLI layouts, preferring the newer path:
+
+- `Contents/Resources/codex-cli/bin/codex`
+- `Contents/Resources/codex`
+
+It reads the bundle's executable n
+[... 2529 caracteres cortados ...]
+. To
+return to a clean isolated account, reset that secondary account and recreate
+it without the flag. Reset removes that account's local data and sign-in.
+
+## Reset
+
+Remove all managed secondary Codex homes and profiles created by this script:
+
+```bash
+./codex-multi-account.sh --reset
+```
+
+Remove a specific account or account range:
+
+```bash
+./codex-multi-account.sh --reset --account work
+./codex-multi-account.sh --reset --accounts 5
+```
+
+Reset refuses to remove your primary `~/.codex`, your home directory, or the
+normal ChatGPT/Codex app profile. Quit matching secondary windows before reset.
+
+## Development and Tests
+
+From a source checkout or the release archive:
+
+```bash
+/bin/bash -n codex-multi-account.sh
+shellcheck codex-multi-account.sh
+python3 -m unittest discover -s tests -v
+```
+
+Tests require Python 3.9+ and use disposable app bundles, profiles, and SQLite
+databases. They cover CLI layout selection, launch arguments, history sharing,
+database upgrades and backups, SQLite WAL locking, auth/queue isolation, and
+reset. They do not launch the installed ChatGPT app or access your accounts.
+GitHub Actions runs the suite on macOS and Linux; the launcher itself is for
+macOS.
+  "description": "Run multiple ChatGPT Desktop accounts on macOS with isolated OAuth sessions and optional shared history.",
+  "created_at": "2026-06-26T05:58:42Z",
+  "pushed_at": "2026-10-26T20:33:39Z",
+  "stargazers_count": 31,
+  "forks_count": 7,
+  "archived": false,
+Shell cwd was reset to <PROJETO>
+
+### 2026-12-22 21:25:13 UTC | Bash | Lê o script principal
+
+--- comando
+cat "<TEMP>/repo/codex-multi-account.sh"
+
+--- saida
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Run additional ChatGPT Desktop (formerly Codex Desktop) instances with
+# separate OAuth accounts.
+#
+# Default behavior:
+#   - primary Codex home:   ~/.codex
+#   - secondary Codex home: ~/.codex-multi-2
+#   - secondary Chromium profile: ~/Library/Application Support/Codex-Multi-2
+#   - no symlinks or shared history unless --symlink-history is provided
+
+PRIMARY_HOME="${CODEX_PRIMARY_HOME:-$HOME/.codex}"
+ACCOUNT_NAME="${CODEX_ACCOUNT_NAME:-multi-2}"
+ACCOUNT_EXPLICIT=0
+ACCOUNTS_TOTAL=""
+SECONDARY_HOME_OVERRIDE="${CODEX_SECONDARY_HOME:-}"
+PROFILE_DIR_OVERRIDE="${CODEX_PROFILE_DIR:-}"
+SECONDARY_HOME_EXPLICIT=0
+PROFILE_DIR_EXPLICIT=0
+CODEX_APP="${CHATGPT_APP:-${CODEX_APP:-}}"
+REGISTRY_DIR="${CODEX_MULTI_REGISTRY_DIR:-$HOME/.codex-multi-account}"
+REGISTRY_FILE="${CODEX_MULTI_REGISTRY_FILE:-$REGISTRY_DIR/instances.tsv}"
+MARKER_FILE=".codex-multi-account-managed"
+LAUNCH=1
+DRY_RUN=0
+VERBOSE=1
+SHARE_RUNTIME_DBS=0
+SYMLINK_HISTORY=0
+RESET=0
+BACKUP=1
+FULL_BACKUP=0
+
+if [ -n "$SECONDARY_HOME_OVERRIDE" ]; then
+  SECONDARY_HOME_EXPLICIT=1
+fi
+
+if [ -n "${CODEX_ACCOUNT_NAME:-}" ]; then
+  ACCOUNT_EXPLICIT=1
+fi
+
+if [ -n "$PROFILE_DIR_OVERRIDE" ]; then
+  PROFILE_DIR_EXPLICIT=1
+fi
+
+usage() {
+  cat <<'EOF'
+Usage: codex-multi-account.sh [options]
+
+Set up and optionally launch one or more additional ChatGPT Desktop instances
+with separate OAuth accounts. Legacy Codex.app bundles are also supported.
+
+Options:
+  --account NAME           Secondary account suffix. Default: multi-2
+                            Example: --account work uses ~/.codex-work
+                            and ~/Library/Application Support/Codex-work.
+  --accounts N             Prepare/launch N total accounts, counting the normal
+                            primary ChatGPT/Codex app as account 1. For example,
+                            --accounts 5 launches multi-2 through multi-5.
+  --primary-home PATH       Primary Codex home. Default: ~/.codex
+  --secondary-home PATH     Secondary Codex home. Default: ~/.codex-multi-2
+                            Cannot be combined with --accounts.
+  --profile-dir PATH        Secondary Chromium profile dir. Default:
+                            ~/Library/Application Support/Codex-Multi-2
+                            Cannot be combined with --accounts.
+  --app PATH                ChatGPT.app or Codex.app path. Default: auto-detect.
+  --codex-app PATH          Legacy alias for --app.
+  --symlink-history         Opt in to sharing project/sidebar history with the
+                            primary Codex profile via symlinks. Unsupported.
+  --reset                   Remove generated secondary Codex homes/profiles,
+                            then exit. With no account flags, remove every
+                            managed instance created by this script.
+  --no-launch               Only set up account homes/profiles; do not launch.
+  --dry-run                 Print what would change, but do not change files.
+  --quiet                 
+[... 21070 caracteres cortados ...]
+ printf 'error: ChatGPT/Codex appears to be running for %s: %s\n' "$account" "$profile" >&2
+      done < "$running_tmp"
+      rm -f "$managed_tmp" "$running_tmp"
+      die "quit matching secondary ChatGPT/Codex windows before reset"
+    fi
+    rm -f "$running_tmp"
+  fi
+
+  while IFS=$'\t' read -r account home profile; do
+    ACCOUNT_NAME="$account"
+    SECONDARY_HOME="$home"
+    PROFILE_DIR="$profile"
+    reset_current_account
+  done < "$managed_tmp"
+
+  rm -f "$managed_tmp"
+
+  if [ "$DRY_RUN" -eq 1 ]; then
+    printf 'dry-run: remove registry %q\n' "$REGISTRY_FILE"
+  else
+    rm -f "$REGISTRY_FILE"
+    rmdir "$(dirname "$REGISTRY_FILE")" 2>/dev/null || true
+  fi
+}
+
+handle_current_account() {
+  if [ "$RESET" -eq 1 ]; then
+    reset_current_account
+  else
+    setup_current_account
+  fi
+}
+
+if [ "$RESET" -eq 1 ] \
+  && [ -z "$ACCOUNTS_TOTAL" ] \
+  && [ "$ACCOUNT_EXPLICIT" -eq 0 ] \
+  && [ "$SECONDARY_HOME_EXPLICIT" -eq 0 ] \
+  && [ "$PROFILE_DIR_EXPLICIT" -eq 0 ]; then
+  reset_all_managed_accounts
+elif [ -n "$ACCOUNTS_TOTAL" ]; then
+  validate_accounts_total "$ACCOUNTS_TOTAL"
+  if [ "$SECONDARY_HOME_EXPLICIT" -eq 1 ] || [ "$PROFILE_DIR_EXPLICIT" -eq 1 ]; then
+    die "--accounts cannot be combined with --secondary-home or --profile-dir"
+  fi
+
+  i=2
+  while [ "$i" -le "$ACCOUNTS_TOTAL" ]; do
+    ACCOUNT_NAME="multi-$i"
+    set_paths_for_account "$ACCOUNT_NAME"
+    handle_current_account
+    i=$((i + 1))
+  done
+else
+  set_paths_for_account "$ACCOUNT_NAME"
+  handle_current_account
+fi
+

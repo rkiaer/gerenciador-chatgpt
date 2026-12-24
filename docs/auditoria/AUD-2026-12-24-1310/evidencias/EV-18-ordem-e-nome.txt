@@ -1,0 +1,171 @@
+Extraido do registro da sessao. Dados pessoais e caminhos locais ocultos; horarios em UTC.
+
+### 2026-12-23 18:51:43 UTC | Bash | Escreve o README, inclui a licença da fonte e compila a versão final
+
+--- comando
+cd <PROJETO>
+T=<TEMP>
+mkdir -p docs && cp $T/perfis.png docs/perfis.png && cp $T/editar.png docs/editar-perfil.png
+curl -sfL https://raw.githubusercontent.com/vercel/geist-font/main/OFL.txt -o gerenciador/assets/OFL.txt || curl -sfL https://raw.githubusercontent.com/vercel/geist-font/main/LICENSE.txt -o gerenciador/assets/OFL.txt; head -4 gerenciador/assets/OFL.txt
+rm gerenciador/.gitignore
+cat > .gitignore <<'EOF'
+target/
+*.exe
+EOF
+cat > README.md <<'EOF'
+# Gerenciador do ChatGPT
+
+Abra várias janelas do ChatGPT Desktop no Windows, cada uma com a sua conta.
+
+![Lista de perfis do gerenciador](docs/perfis.png)
+
+Cada perfil usa o mesmo ChatGPT instalado pela Microsoft Store, mas com uma pasta
+própria para login, cookies e conversas locais do Codex. A instalação normal
+continua como está e aparece como conta principal.
+
+> Projeto independente, sem vínculo com a OpenAI. Usa ajustes do aplicativo que não
+> são documentados, então uma atualização do ChatGPT pode exigir correções aqui.
+
+## Recursos
+
+- Criar, abrir, trazer à frente, parar e excluir perfis (a exclusão vai para a Lixeira).
+- Nome, ícone e borda colorida por perfil, para saber de qual conta é cada janela.
+- Cor da borda livre e espessura de 0 a 12 px. A borda continua ativa com o gerenciador fechado.
+- Lista de sessões com PID, tempo aberto e memória.
+- Interface em português e inglês.
+
+![Edição de nome, ícone, cor e espessura da borda](docs/editar-perfil.png)
+
+## Instalação
+
+1. Instale o ChatGPT pela Microsoft Store.
+2. Baixe `gerenciador-chatgpt.exe` na [versão mais recente](https://github.com/rkiaer/gerenciador-chatgpt/releases/latest) e execute. Não há instalador.
+
+O executável não tem assinatura digital, e por isso o SmartScreen pode exibir um aviso.
+Se preferir, compile a partir do código.
+
+## Como usar
+
+1. Em **Novo perfil**, escolha nome, ícone e borda.
+2. Clique em **Abrir** e entre com a outra conta. Faça um login por vez.
+3. Para encerrar, use **Parar**: fechar a janela no X deixa o ChatGPT na bandeja.
+
+Os perfis ficam em `%USERPROFILE%\.chatgpt-contas`. Essa pasta contém os logins das
+contas: não a compartilhe nem sincronize.
+
+Respeite os termos de uso da OpenAI. Este projeto serve para separar contas, como a
+pessoal e a de trabalho, e não para contornar limites.
+
+### Sem interface
+
+O script [`abrir-chatgpt.ps1`](abrir-chatgpt.ps1) abre um perfil pelo PowerShell, usando
+as mesmas pastas (sem a borda, se o gerenciador não tiver sido aberto):
+
+```powershell
+.\abrir-chatgpt.ps1 trabalho
+```
+
+## Compilar
+
+Requer Windows, [Rust](https://rustup.rs) e as ferramentas de C++ do Visual Studio.
+
+```powershell
+cd gerenciador
+cargo test
+cargo build --release
+```
+
+O executável fica em `gerenciador\target\release\gerenciador-chatgpt.exe`.
+
+## Como funciona
+
+O ChatGPT é aberto com `CODEX_HOME`, `CODEX_ELECTRON_USER_DATA_PATH` e
+`--user-data-dir` apontando para as pastas do perfil. A borda é desenhada por um
+processo auxiliar do próprio executável, que acompanha as janelas e termina sozinho
+quando não há mais perfis com borda abertos. Nada é injetado no ChatGPT.
+
+| Arquivo | Papel |
+|---|---|
+| `gerenciador/src/nucleo.rs` | Perfis, processos e janelas |
+| `gerenciador/src/borda.rs` | Borda colorida |
+| `gerenciador/src/main.rs` | Interface |
+| `gerenciador/src/estilo.rs` | Cores, fontes e componentes |
+
+## Inspiração
+
+Este projeto foi inspirado no
+[chatgpt-multi-account](https://github.com/ccheney/chatgpt-multi-account), de ccheney,
+que faz o mesmo no macOS com um script Bash. O código daqui foi escrito do zero para o
+Windows.
+
+## Créditos
+
+A fonte [Geist](https://github.com/vercel/geist-font) é distribuída sob a
+[SIL Open Font License 1.1](gerenciador/assets/OFL.txt).
+EOF
+export RUSTFLAGS="--remap-path-prefix=$(cygpath -w $HOME)=~"; cd gerenciador
+cargo build --release 2>&1 | grep -E "^error|Finished"; cd ..
+grep -c "contas-teste" gerenciador/src/nucleo.rs
+E=gerenciador/target/release/gerenciador-chatgpt.exe; for k in <USUARIO> contas-teste <EMPRESA> DEV; do echo "$k: $(grep -aci "$k" $E)"; done
+python -c "
+from PIL import Image
+for f in ('docs/perfis.png','docs/editar-perfil.png'): i=Image.open(f); print(f,i.size,i.info)"
+
+--- saida
+Copyright 2026 The Geist Project Authors (https://github.com/vercel/geist-font)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+    Finished `release` profile [optimized] target(s) in 18.16s
+0
+<USUARIO>: 1
+contas-teste: 0
+<EMPRESA>: 0
+DEV: 26
+docs/perfis.png (620, 540) {'srgb': 0, 'gamma': 0.45455, 'dpi': (95.9866, 95.9866)}
+docs/editar-perfil.png (620, 540) {'srgb': 0, 'gamma': 0.45455, 'dpi': (95.9866, 95.9866)}
+
+### 2026-12-23 18:52:39 UTC | PowerShell | Verifica se a borda fica junto do ChatGPT quando outras janelas passam à frente
+
+--- comando
+$t="<TEMP>"
+$r="$HOME\.chatgpt-contas-teste"
+New-Item -ItemType Directory -Force "$r\ordem\codex","$r\ordem\perfil" | Out-Null
+'{"perfis":{"ordem":{"nome":"Ordem","icone":1,"cor":16727089,"espessura":6}}}' | Set-Content "$r\gerenciador.json"
+$g0=Start-Process "$t\gerenciador-teste.exe" -PassThru; Start-Sleep 3
+. "$t\ui.ps1"; . "$t\px.ps1"; $g=Get-Process -Id $g0.Id
+Add-Type 'using System; using System.Text; using System.Runtime.InteropServices; public class Z { [DllImport("user32.dll")] public static extern IntPtr GetWindow(IntPtr h,uint c); [DllImport("user32.dll")] public static extern int GetClassName(IntPtr h,StringBuilder s,int n); [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h,int i); public static string C(IntPtr h){var s=new StringBuilder(99);GetClassName(h,s,99);return s.ToString();} }'
+Clicar 'Abrir: Ordem'
+$c=$null; for($i=0;$i -lt 60 -and -not $c;$i++){ Start-Sleep -Milliseconds 300; $id=(Get-CimInstance Win32_Process -Filter "Name='ChatGPT.exe'" | Where-Object { $_.CommandLine -like '*contas-teste\ordem*' -and $_.CommandLine -notlike '*--type=*' }).ProcessId; if($id){ $pp=Get-Process -Id $id; if($pp.MainWindowHandle -ne 0){$c=$pp} } }
+$h=$c.MainWindowHandle; Start-Sleep 5
+$m=Jh; $k=Rect $m
+[void][B2]::SetWindowPos($h,0,($k.L+100),($k.T-80),900,800,0x14); Start-Sleep 1
+$q=Rect $h; $x=$q.L-3
+function Ver($n){ $a=[Z]::GetWindow($h,3); "$n -> acima do chat: $([Z]::C($a)) topmost=$(([Z]::GetWindowLong($a,-20) -band 8) -ne 0) | sob o gerenciador: $(Px $x ($k.T+300)) | livre: $(Px $x ($k.T-40))" }
+Ver 'chat na frente'
+[void][B2]::SetWindowPos($h,$m,0,0,0,0,0x13); Start-Sleep 1
+Ver 'chat atras do gerenciador'
+[void][B2]::SetWindowPos($h,[IntPtr]1,0,0,0,0,0x13); Start-Sleep 1
+Ver 'chat no fundo'
+Clicar 'Trazer à frente: Ordem'; Start-Sleep 1; Ver 'trazido'
+Clicar 'Parar: Ordem'; Clicar 'Parar'; Start-Sleep 3; Clicar 'Fechar'; Start-Sleep 5
+"restantes: $(@(Get-Process gerenciador-teste -ErrorAction Ignore).Count)"
+Remove-Item $r -Recurse -Force -Confirm:$false -ErrorAction SilentlyContinue; "raiz de teste: $(Test-Path $r)"
+exit 0
+
+--- saida
+chat na frente -> acima do chat: GerenciadorChatGPTBorda topmost=False | sob o gerenciador: ff3c31 | livre: ff3c31
+chat atras do gerenciador -> acima do chat: GerenciadorChatGPTBorda topmost=False | sob o gerenciador: 1a211f | livre: ff3c31
+chat no fundo -> acima do chat: GerenciadorChatGPTBorda topmost=False | sob o gerenciador: 1a211f | livre: ff3c31
+trazido -> acima do chat: GerenciadorChatGPTBorda topmost=False | sob o gerenciador: ff3c31 | livre: ff3c31
+restantes: 0
+raiz de teste: False
+
+### 2026-12-23 18:52:40 UTC | Bash | Localiza o nome de usuário dentro do executável
+
+--- comando
+cd <PROJETO>; grep -aoE '[[:print:]]{0,60}<USUARIO>[[:print:]]{0,80}' gerenciador/target/release/gerenciador-chatgpt.exe | head
+
+--- saida
+(Bash completed with no output)
+

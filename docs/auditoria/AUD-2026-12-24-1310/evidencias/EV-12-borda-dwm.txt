@@ -1,0 +1,112 @@
+Extraido do registro da sessao. Dados pessoais e caminhos locais ocultos; horarios em UTC.
+
+### 2026-12-23 18:35:32 UTC | PowerShell | Aplica uma borda colorida em um ChatGPT temporário e captura só o canto da janela
+
+--- comando
+$t="<TEMP>"
+"perfis: $((Get-ChildItem $HOME\.chatgpt-contas -Directory -ErrorAction Ignore).Name -join ', ')"
+"gerenciador aberto: $([bool](Get-Process gerenciador-chatgpt -ErrorAction Ignore))"
+$r="$t\bordatest"; New-Item -ItemType Directory -Force "$r\h","$r\p" | Out-Null
+$env:CODEX_HOME="$r\h"; $env:CODEX_ELECTRON_USER_DATA_PATH="$r\p"
+$p=Start-Process "$((Get-AppxPackage OpenAI.Codex).InstallLocation)\app\ChatGPT.exe" -ArgumentList "--user-data-dir=`"$r\p`"" -PassThru
+for($i=0;$i -lt 60;$i++){ Start-Sleep -Milliseconds 300; $p.Refresh(); if($p.MainWindowHandle -ne 0){break} }
+Start-Sleep 5; $p.Refresh(); $h=$p.MainWindowHandle
+Add-Type -AssemblyName System.Drawing
+Add-Type 'using System; using System.Runtime.InteropServices; public class B1 {
+[DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr h,int a,ref uint v,int s);
+[DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h,int a,out R v,int s);
+[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+public struct R{public int L,T,Rr,B;} }'
+[void][B1]::SetProcessDPIAware()
+[uint32]$cor=0x003C31FF
+"hr: $([B1]::DwmSetWindowAttribute($h,34,[ref]$cor,4))"
+[void][B1]::SetForegroundWindow($h); Start-Sleep 1
+$q=New-Object B1+R; [void][B1]::DwmGetWindowAttribute($h,9,[ref]$q,16)
+"rect $($q.L),$($q.T) $($q.Rr-$q.L)x$($q.B-$q.T) frente: $([B1]::GetForegroundWindow() -eq $h)"
+if([B1]::GetForegroundWindow() -eq $h){
+$b=New-Object Drawing.Bitmap 60,40; $g=[Drawing.Graphics]::FromImage($b); $g.CopyFromScreen($q.L,$q.T,0,0,$b.Size)
+$z=New-Object Drawing.Bitmap 600,400; $g2=[Drawing.Graphics]::FromImage($z); $g2.InterpolationMode='NearestNeighbor'; $g2.DrawImage($b,0,0,600,400); $z.Save("$t\borda.png")
+"pixels y=30 x0..5: $((0..5 | ForEach-Object { $b.GetPixel($_,30).Name }) -join ' ')" }
+& "$t\fechar-teste.ps1" 'bordatest'; Start-Sleep 1
+Remove-Item $r -Recurse -Force -Confirm:$false -ErrorAction SilentlyContinue
+exit 0
+
+--- saida
+perfis: trabalho
+gerenciador aberto: True
+hr: 0
+rect 320,174 1280x820 frente: True
+pixels y=30 x0..5: ffff313c ff1a2321 ff1a2321 ff1a2321 ff1a2321 ff1a2321
+encerrado 31976
+
+### 2026-12-23 18:36:19 UTC | Bash | Inclui a borda por perfil e compila uma cópia de teste com outro título
+
+--- comando
+cd <PROJETO>/gerenciador
+T=<TEMP>
+python - <<'EOF'
+import re
+def ed(p,prs):
+    s=open(p,encoding='utf-8').read()
+    for a,b in prs:
+        assert s.count(a)==1,(a,s.count(a)); s=s.replace(a,b)
+    open(p,'w',encoding='utf-8',newline='\n').write(s)
+ed('Cargo.toml',[('  "Win32_Foundation",\n','  "Win32_Foundation",\n  "Win32_Graphics_Dwm",\n')])
+ed('src/nucleo.rs',[
+('use windows::Win32::Storage::Packaging','use windows::Win32::Graphics::Dwm::{DWMWA_BORDER_COLOR, DwmSetWindowAttribute};\nuse windows::Win32::Storage::Packaging'),
+('fn trazer(h: HWND) {','''/// 0xRRGGBB para o 0x00BBGGRR do Windows.
+fn colorref(rgb: u32) -> u32 {
+    rgb.swap_bytes() >> 8
+}
+
+/// Colore a borda das janelas do processo. Sem efeito no Windows 10.
+// shortcut: o Windows fixa a espessura da borda; uma mais grossa exige janela sobreposta.
+pub fn pintar_borda(pid: u32, rgb: u32) {
+    let cor = colorref(rgb);
+    for h in janelas(pid) {
+        unsafe {
+            let _ = DwmSetWindowAttribute(h, DWMWA_BORDER_COLOR, (&raw const cor).cast(), size_of::<u32>() as u32);
+        }
+    }
+}
+
+fn trazer(h: HWND) {'''),
+('    #[test]\n    fn classificacao()','''    #[test]
+    fn cor_da_borda() {
+        assert_eq!(colorref(0xff3c31), 0x00313cff);
+    }
+
+    #[test]
+    fn classificacao()'''),
+])
+s=open('src/estilo.rs',encoding='utf-8').read()
+s=s.replace("/// Ícones de perfil: glifo, cor de fundo e cor do traço.\nconst PERFIS: [(&str, u32, u32); 8]","/// Ícones de perfil: glifo, cor de fundo, cor do traço e cor da borda da janela.\nconst PERFIS: [(&str, u32, u32, u32); 8]")
+for traco,b in zip(["1f6a5a","7a5c12","0d636b","55498a","404040","9a4a24","86690c","9c3146"],["2fbf95","e0a526","22b8cf","9b7bff","b8bcc0","ff7a3d","ffe033","ff4d6d"]):
+    assert s.count(f"0x{traco}),")==1; s=s.replace(f"0x{traco}),",f"0x{traco}, 0x{b}),")
+s=s.replace("let (glifo, fundo, traco) =","let (glifo, fundo, traco, _) =")
+s=s.replace("pub fn emblema(","pub fn cor_borda(indice: usize) -> u32 {\n    PERFIS[indice.min(TOTAL_ICONES - 1)].3\n}\n\npub fn emblema(",1)
+open('src/estilo.rs','w',encoding='utf-8',newline='\n').write(s)
+ed('src/main.rs',[
+('''                let instancias = nucleo::varrer(&r, &slugs);
+''','''                let instancias = nucleo::varrer(&r, &slugs);
+                // Repete a cada varredura: a janela pode surgir ou ser recriada depois.
+                let config = nucleo::carregar(&r);
+                for i in instancias.iter().filter(|i| i.chave.is_some()) {
+                    nucleo::pintar_borda(i.pid, cor_borda(config.aparencia(&i.chave).icone));
+                }
+'''),
+("Na primeira vez que abrir, entre com a outra conta.","O ícone define a cor da borda da janela. Na primeira vez que abrir, entre com a outra conta."),
+("local chats. Sign in with","local chats. The icon sets the window border color. Sign in with"),
+])
+EOF
+sed -i 's/^const TITULO: &str = .*/const TITULO: \&str = "Gerenciador TESTE";/' src/main.rs
+cargo build --release 2>&1 | grep -E "^(error|warning)|Finished" -A8
+cp target/release/gerenciador-chatgpt.exe $T/gerenciador-teste.exe
+sed -i 's/^const TITULO: &str = .*/const TITULO: \&str = "Gerenciador do ChatGPT";/' src/main.rs; grep -n "^const TITULO" src/main.rs
+
+--- saida
+    Finished `release` profile [optimized] target(s) in 1m 44s
+14:const TITULO: &str = "Gerenciador do ChatGPT";
+

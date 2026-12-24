@@ -1,0 +1,127 @@
+Extraido do registro da sessao. Dados pessoais e caminhos locais ocultos; horarios em UTC.
+
+### 2026-12-23 18:47:34 UTC | Bash | Ajusta a fresta, revisa dados para publicação e compila a cópia para as capturas
+
+--- comando
+cd <PROJETO>/gerenciador
+T=<TEMP>
+python - <<'EOF'
+import re,glob
+def ed(p,prs):
+    s=open(p,encoding='utf-8').read()
+    for a,b in prs:
+        assert a in s,(p,a); s=s.replace(a,b)
+    open(p,'w',encoding='utf-8',newline='\n').write(s)
+ed('src/borda.rs',[("            let dentro = CreateRoundRectRgn(e, e, l - e + 1, a - e + 1, canto, canto);",
+"            // Cobre também a linha de 1 px que o Windows desenha na janela.\n            let dentro = CreateRoundRectRgn(e + 1, e + 1, l - e, a - e, canto, canto);")])
+ed('src/nucleo.rs',[("<NOME DE TESTE>","Área Técnica"),("<nome-de-teste>","area-tecnica"),("<nome de teste>","área técnica")])
+ed('src/main.rs',[('"Raul Kiaer  ·  <EMPRESA>"','"Raul Kiaer"')])
+ed('src/estilo.rs',[("Verde água claro da marca: ações","Verde água claro: ações")])
+ed('build.rs',[('        .set("CompanyName", "<EMPRESA>")\n','        .set("CompanyName", "Raul Kiaer")\n'),("Raul Kiaer, <EMPRESA>","Raul Kiaer")])
+ed('Cargo.toml',[('version = "0.1.0"','version = "0.2.0"')])
+EOF
+cp src/nucleo.rs $T/nucleo.bak
+export RUSTFLAGS="--remap-path-prefix=$(cygpath -w $HOME)=~"
+cargo test 2>&1 | grep -E "^error|test result" -A6
+sed -i 's/join("\.chatgpt-contas")/join(".chatgpt-contas-teste")/' src/nucleo.rs
+cargo build --release 2>&1 | grep -E "^error|Finished" -A8
+cp target/release/gerenciador-chatgpt.exe $T/gerenciador-teste.exe
+cp $T/nucleo.bak src/nucleo.rs
+grep -rniE "<EMPRESA>|<EMPRESA>|raul|uol|contas-teste|diretoria|token|senha" src build.rs Cargo.toml ../abrir-chatgpt.ps1
+head -5 $T/repo/LICENSE
+python - <<'EOF'
+import struct
+d=open('assets/Geist-Regular.ttf','rb').read(); n=struct.unpack('>H',d[4:6])[0]
+for i in range(n):
+    t,c,o,l=struct.unpack('>4sIII',d[12+16*i:28+16*i])
+    if t==b'name':
+        _,k,so=struct.unpack('>HHH',d[o:o+6])
+        for j in range(k):
+            p,e,la,ni,le,of=struct.unpack('>6H',d[o+6+12*j:o+18+12*j])
+            if p==3 and ni in(0,13,14): print(ni,d[o+so+of:o+so+of+le].decode('utf-16-be'))
+EOF
+ls -a ~ | grep contas-teste; ls ~/.chatgpt-contas-teste
+gh repo view rkiaer/gerenciador-chatgpt 2>&1 | head -3
+
+--- saida
+test result: ok. 6 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+    Finished `release` profile [optimized] target(s) in 1m 51s
+src/borda.rs:227:            // Cobre também a linha de 1 px que o Windows desenha na janela.
+src/main.rs:695:                    nota(ui, "Raul Kiaer");
+build.rs:8:        .set("CompanyName", "Raul Kiaer")
+build.rs:9:        .set("LegalCopyright", "Raul Kiaer")
+Cargo.toml:5:authors = ["Raul Kiaer"]
+MIT License
+
+Copyright (c) 2026 CCheney
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+0 Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font.git)
+13 This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://openfontlicense.org
+14 https://openfontlicense.org
+.chatgpt-contas-teste
+bordateste
+gerenciador.json
+GraphQL: Could not resolve to a Repository with the name 'rkiaer/gerenciador-chatgpt'. (repository)
+
+### 2026-12-23 18:50:52 UTC | PowerShell | Tira as capturas com perfis fictícios e testa outra janela sobre a borda
+
+--- comando
+$t="<TEMP>"
+if(Get-Process gerenciador-chatgpt -ErrorAction Ignore){ "ATENCAO: gerenciador do usuario aberto" }
+$r="$HOME\.chatgpt-contas-teste"
+foreach($n in 'pessoal','estudos'){ New-Item -ItemType Directory -Force "$r\$n\codex","$r\$n\perfil" | Out-Null }
+'{"perfis":{"bordateste":{"nome":"Trabalho","icone":1,"cor":14402132,"espessura":6},"pessoal":{"nome":"Pessoal","icone":7,"cor":16731501,"espessura":4},"estudos":{"nome":"Estudos","icone":5,"cor":5082623,"espessura":4}}}'.Replace('14402132','10189823') | Set-Content "$r\gerenciador.json"
+$g0=Start-Process "$t\gerenciador-teste.exe" -PassThru; Start-Sleep 3
+. "$t\ui.ps1"; . "$t\px.ps1"; $g=Get-Process -Id $g0.Id
+Clicar 'Abrir: Trabalho'
+$c=$null; for($i=0;$i -lt 60 -and -not $c;$i++){ Start-Sleep -Milliseconds 300; $id=(Get-CimInstance Win32_Process -Filter "Name='ChatGPT.exe'" | Where-Object { $_.CommandLine -like '*contas-teste\bordateste*' -and $_.CommandLine -notlike '*--type=*' }).ProcessId; if($id){ $pp=Get-Process -Id $id; if($pp.MainWindowHandle -ne 0){$c=$pp} } }
+$h=$c.MainWindowHandle; Start-Sleep 8
+[void][B2]::SetWindowPos($h,0,300,150,1000,680,0x14); [void][B2]::SetForegroundWindow($h); Start-Sleep 1
+"lados 3: $(Lados $h 3) | 1px: $(Lados $h 0)"
+$q=Rect $h
+$b=New-Object Drawing.Bitmap ($q.Rr-$q.L+12),($q.B-$q.T+12); [Drawing.Graphics]::FromImage($b).CopyFromScreen($q.L-6,$q.T-6,0,0,$b.Size); $b.Save("$t\janela.png")
+Foto "$t\perfis.png"
+Clicar 'Mais opções: Trabalho'; Clicar 'Editar nome, ícone e borda'; Foto "$t\editar.png"; Clicar 'Cancelar'
+[void][B2]::SetWindowPos((Jh),0,($q.L-150),($q.T+150),0,0,0x15)
+Clicar 'Trazer à frente: Trabalho'; Start-Sleep 1
+$w=New-Object -ComObject WScript.Shell; [void]$w.AppActivate($g.Id); Start-Sleep 1
+"gerenciador na frente: $([Jan]::GetForegroundWindow() -eq (Jh)); ponto da borda coberto: $(Px ($q.L-3) ($q.T+400)); descoberto: $(Px ($q.L-3) ($q.T+60))"
+exit 0
+
+--- saida
+lados 3: esq 9b7bff dir 9b7bff topo 9b7bff base 9b7bff | 1px: esq 9b7bff dir 9b7bff topo 9b7bff base 9b7bff
+gerenciador na frente: False; ponto da borda coberto: 9b7bff; descoberto: 9b7bff
+
+### 2026-12-23 18:51:29 UTC | PowerShell | Confirma a ordem das janelas, encerra o teste e remove os dados dele
+
+--- comando
+$t="<TEMP>"
+. "$t\ui.ps1"; . "$t\px.ps1"; $g=Get-Process gerenciador-teste | Where-Object MainWindowTitle | Select-Object -First 1
+$c=Get-Process ChatGPT | Where-Object { $_.MainWindowHandle -ne 0 -and (Get-CimInstance Win32_Process -Filter "ProcessId=$($_.Id)").CommandLine -like '*contas-teste*' } | Select-Object -First 1
+$h=$c.MainWindowHandle; $m=Jh; $q=Rect $h
+[void][B2]::ShowWindow($m,6); Start-Sleep -Milliseconds 700; [void][B2]::ShowWindow($m,9); Start-Sleep 1
+$k=Rect $m
+"gerenciador na frente: $([Jan]::GetForegroundWindow() -eq $m); ele cobre y $($k.T)-$($k.B), x $($k.L)-$($k.Rr); borda x $($q.L-3)"
+"coberto: $(Px ($q.L-3) ($k.T+300))  descoberto: $(Px ($q.L-3) ($k.T-40))"
+Clicar 'Trazer à frente: Trabalho'; Start-Sleep 1
+"apos trazer a frente: $(Px ($q.L-3) ($k.T+300))"
+Clicar 'Parar: Trabalho'; Clicar 'Parar'; Start-Sleep 4
+"borda sumiu ao parar: $(Px ($q.L-3) ($k.T-40))"
+Clicar 'Fechar'; Start-Sleep 6
+"processos do teste: $(@(Get-Process gerenciador-teste -ErrorAction Ignore).Count)"
+if(-not (Get-Process gerenciador-teste -ErrorAction Ignore)){ Remove-Item "$HOME\.chatgpt-contas-teste" -Recurse -Force -Confirm:$false -ErrorAction SilentlyContinue; Remove-Item "$t\casa" -Recurse -Force -Confirm:$false -ErrorAction SilentlyContinue }
+"raiz de teste: $(Test-Path $HOME\.chatgpt-contas-teste)"
+"perfil do usuario intacto: $((Get-ChildItem $HOME\.chatgpt-contas).Name -join ','); aberto: $(@(Get-CimInstance Win32_Process -Filter "Name='ChatGPT.exe'" | Where-Object { $_.CommandLine -like '*.chatgpt-contas\trabalho*' }).Count -gt 0)"
+exit 0
+
+--- saida
+gerenciador na frente: False; ele cobre y 300-840, x 150-770; borda x 412
+coberto: 9b7bff  descoberto: 9b7bff
+apos trazer a frente: 9b7bff
+borda sumiu ao parar: cececc
+processos do teste: 0
+raiz de teste: False
+perfil do usuario intacto: trabalho,gerenciador.json; aberto: True
+

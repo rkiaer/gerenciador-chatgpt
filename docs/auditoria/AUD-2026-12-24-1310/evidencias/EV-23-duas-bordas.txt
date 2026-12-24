@@ -1,0 +1,98 @@
+Extraido do registro da sessao. Dados pessoais e caminhos locais ocultos; horarios em UTC.
+
+### 2026-12-23 19:15:00 UTC | PowerShell | Confere se as duas janelas recebem borda e desfaz o teste
+
+--- comando
+$t="<TEMP>"
+$r="$HOME\.chatgpt-contas-teste"
+New-Item -ItemType Directory -Force "$r\segundo\codex","$r\segundo\perfil" | Out-Null
+'{"perfis":{"segundo":{"nome":"Segundo","icone":1,"cor":16727089,"espessura":6}}}' | Set-Content "$r\gerenciador.json"
+$g0=Start-Process "$t\gerenciador-teste.exe" -PassThru; Start-Sleep 3
+. "$t\ui.ps1"; . "$t\px.ps1"; $g=Get-Process -Id $g0.Id
+Clicar 'Abrir: Segundo'; Start-Sleep 9
+Add-Type @'
+using System; using System.Text; using System.Collections.Generic; using System.Runtime.InteropServices;
+public class M { delegate bool E(IntPtr h,IntPtr l);
+[DllImport("user32.dll")] static extern bool EnumWindows(E e,IntPtr l);
+[DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h,out uint p);
+[DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+[DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h,uint c);
+[DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h,int i);
+[DllImport("user32.dll")] static extern int GetClassName(IntPtr h,StringBuilder s,int n);
+public static List<string> Bordas(){ var o=new List<string>(); EnumWindows((h,l)=>{ var s=new StringBuilder(99); GetClassName(h,s,99); if(s.ToString()=="GerenciadorChatGPTBorda"){ uint d,a; GetWindowThreadProcessId(h,out d); GetWindowThreadProcessId(GetWindow(h,2),out a); int c=GetWindowLong(h,-21); o.Add(string.Format("aux {0} -> chat {1} cor {2:x2}{3:x2}{4:x2} visivel={5}",d,a,c&255,(c>>8)&255,(c>>16)&255,IsWindowVisible(h))); } return true; },IntPtr.Zero); return o; } }
+'@
+"--- bordas na tela"; [M]::Bordas()
+"--- principais"; Get-CimInstance Win32_Process -Filter "Name='ChatGPT.exe'" | Where-Object { $_.CommandLine -notlike '*--type=*' } | ForEach-Object { "$($_.ProcessId) $([regex]::Match($_.CommandLine,'chatgpt-contas\S*').Value)" }
+Clicar 'Fechar'
+& "$t\fechar-teste.ps1" 'contas-teste'
+# o auxiliar de teste seguiria ativo por causa da conta principal: encerro so o que abri
+Get-CimInstance Win32_Process -Filter "Name='gerenciador-teste.exe'" | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -Confirm:$false }
+Start-Sleep 2; Remove-Item $r -Recurse -Force -Confirm:$false -ErrorAction SilentlyContinue
+"raiz de teste: $(Test-Path $r)"; "--- depois"; [M]::Bordas()
+exit 0
+
+--- saida
+--- bordas na tela
+aux 42496 -> chat 7564 cor ff3c31 visivel=True
+aux 42496 -> chat 32440 cor 4d8dff visivel=True
+aux 32440 -> chat 28076 cor 2fbf95 visivel=True
+aux 32440 -> chat 33448 cor d1c27d visivel=True
+--- principais
+33448 chatgpt-contas\trabalho\perfil
+28076
+7564 chatgpt-contas-teste\segundo\perfil
+35336
+encerrado 7564
+raiz de teste: True
+--- depois
+aux 32440 -> chat 28076 cor 2fbf95 visivel=True
+aux 32440 -> chat 33448 cor d1c27d visivel=True
+
+### 2026-12-23 19:16:50 UTC | PowerShell | Remove os dados de teste, atualiza o executável e confere o estado
+
+--- comando
+$r="$HOME\.chatgpt-contas-teste"
+Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*contas-teste*' -and $_.ProcessId -ne $PID } | ForEach-Object { "resto do teste: $($_.ProcessId) $($_.Name)" }
+for($i=0;$i -lt 8 -and (Test-Path $r);$i++){ Remove-Item $r -Recurse -Force -Confirm:$false -ErrorAction SilentlyContinue; Start-Sleep 1 }
+"raiz de teste: $(Test-Path $r)"
+$d='<PROJETO>'
+Remove-Item "$d\gerenciador-chatgpt-antigo.exe" -ErrorAction SilentlyContinue
+if(Get-CimInstance Win32_Process -Filter "Name='gerenciador-chatgpt.exe'" | Where-Object ExecutablePath -like "$d\*"){ Rename-Item "$d\gerenciador-chatgpt.exe" 'gerenciador-chatgpt-antigo.exe' }
+Copy-Item "$d\gerenciador\target\release\gerenciador-chatgpt.exe" $d
+Get-ChildItem "$d\*.exe",'C:\utils\gerenciador-chatgpt.exe' | ForEach-Object { "$($_.FullName) $($_.VersionInfo.FileVersion)" }
+Get-CimInstance Win32_Process | Where-Object { ($_.Name -eq 'ChatGPT.exe' -and $_.CommandLine -notlike '*--type=*') -or $_.Name -like 'gerenciador*' } | ForEach-Object { "$($_.ProcessId) <- $($_.ParentProcessId) $($_.CreationDate) $($_.CommandLine)" }
+Get-Content "$HOME\.chatgpt-contas\gerenciador.json" -Raw
+git -C $d status -sb
+exit 0
+
+--- saida
+raiz de teste: False
+<PROJETO>\gerenciador-chatgpt-antigo.exe 0.2.0
+<PROJETO>\gerenciador-chatgpt.exe 0.2.1
+C:\utils\gerenciador-chatgpt.exe 0.2.0
+33448 <- 32708 12/23/2026 12:28:51 "C:\Program Files\WindowsApps\OpenAI.Codex_26.1218.5643.0_x64__2p2nqsd0c76g0\app\ChatGPT.exe" --user-data-dir=C:\Users\<USUARIO>\.chatgpt-contas\trabalho\perfil
+32440 <- 33280 12/23/2026 16:03:28 "<PROJETO>\gerenciador-chatgpt.exe" --bordas
+11032 <- 13172 12/23/2026 16:03:59 "C:\utils\gerenciador-chatgpt.exe"
+28076 <- 13172 12/23/2026 16:12:39 "C:\Program Files\WindowsApps\OpenAI.Codex_26.1218.6710.0_x64__2p2nqsd0c76g0\app\ChatGPT.exe"
+{
+  "ingles": false,
+  "principal": {
+    "nome": "ChatGPT",
+    "icone": 0,
+    "cor": 3129237,
+    "espessura": 8
+  },
+  "perfis": {
+    "trabalho": {
+      "nome": "Trabalho",
+      "icone": 1,
+      "cor": 13746813,
+      "espessura": 6
+    }
+  }
+}
+## main...origin/main
+ M gerenciador/Cargo.lock
+ M gerenciador/Cargo.toml
+ M gerenciador/src/nucleo.rs
+

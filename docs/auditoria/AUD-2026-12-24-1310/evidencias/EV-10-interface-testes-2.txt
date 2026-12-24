@@ -1,0 +1,95 @@
+Extraido do registro da sessao. Dados pessoais e caminhos locais ocultos; horarios em UTC.
+
+### 2026-12-22 22:11:10 UTC | Bash | Corrige os detalhes da interface e recompila
+
+--- comando
+cd <PROJETO>/gerenciador
+taskkill //IM gerenciador-chatgpt.exe >/dev/null
+python - <<'EOF'
+def ed(p,prs):
+    s=open(p,encoding='utf-8').read()
+    for a,b in prs:
+        assert s.count(a)==1,(a,s.count(a)); s=s.replace(a,b)
+    open(p,'w',encoding='utf-8',newline='\n').write(s)
+ed('src/main.rs',[("ui.set_width(390.0)","ui.set_width(396.0)"),
+('''    ui.add_enabled_ui(ativo, |ui| {
+        let tamanho = vec2(230.0, 30.0);''','''    let clicou = ui.add_enabled_ui(ativo, |ui| {
+        let tamanho = vec2(230.0, 30.0);'''),
+('''            .mostrar(ui)
+            .clicked()
+    })
+    .inner
+}''','''            .mostrar(ui)
+            .clicked()
+    });
+    if clicou.inner {
+        // O menu só se fecha sozinho com o mouse; isto cobre teclado e leitor de tela.
+        ui.close();
+    }
+    clicou.inner
+}''')])
+ed('src/estilo.rs',[('''        for (g, depois) in [(i, vao), (t, 6.0)] {
+            let l = g.size().x;''','''        // Em listas, o texto alinha mesmo quando o item não tem ícone.
+        let coluna = if self.esquerda { 14.0 } else { i.size().x };
+        let vao = if self.esquerda { 9.0 } else { vao };
+        let texto = t.size().x;
+        for (g, l, depois) in [(i, coluna, vao), (t, texto, 6.0)] {'''),
+("self.cor.gamma_multiply(0.45)","self.cor.gamma_multiply(0.6)")])
+EOF
+cargo clippy --release 2>&1 | grep -E "^(error|warning)" -A8 & cargo build --release 2>&1 | grep -E "^error|Finished" -A7; wait
+
+--- saida
+    Finished `release` profile [optimized] target(s) in 18.42s
+
+### 2026-12-22 22:11:19 UTC | PowerShell | Conclui os testes de idioma, edição, parada, exclusão e instância única
+
+--- comando
+$t="<TEMP>"
+$alvo=(Get-CimInstance Win32_Process -Filter "Name='ChatGPT.exe'" | Where-Object { $_.CommandLine -like '*chatgpt-contas\teste-acao*' -and $_.CommandLine -notlike '*--type=*' }).ProcessId
+"perfil sobreviveu ao fechamento do gerenciador: $([bool]$alvo) ($alvo)"
+explorer.exe <PROJETO>\gerenciador\target\release\gerenciador-chatgpt.exe
+Start-Sleep 3
+. "$t\ui.ps1"
+Clicar 'Language'; Foto "$t\1.png"; Clicar 'Português'; "menu fechou: $((Nomes) -notlike '*Menu:*')"
+Clicar 'Mais opções: <NOME DE TESTE>'; Clicar 'Editar nome e ícone'
+$e=@(Itens | Where-Object { $_.Current.Name -eq 'Ícone 4' })[0]; "padroes: $(($e.GetSupportedPatterns().ProgrammaticName) -join ',')"
+try { $e.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select() } catch { "select: $($_.Exception.Message)" }
+Start-Sleep -Milliseconds 400; Foto "$t\2.png"; Clicar 'Salvar'
+Clicar 'Parar: <NOME DE TESTE>'; Foto "$t\3.png"
+$s=[Diagnostics.Stopwatch]::StartNew(); Clicar 'Parar'
+while((Nomes) -notlike '*Abrir: <NOME DE TESTE>*' -and $s.Elapsed.TotalSeconds -lt 12){ Start-Sleep -Milliseconds 200 }
+"parou em $([math]::Round($s.Elapsed.TotalSeconds,1)) s; restantes: $(@(Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'ChatGPT.exe' -and $_.CommandLine -like '*teste-acao*' }).Count); principal viva: $([bool](Get-Process -Id 41012 -ErrorAction Ignore))"
+Clicar 'Mais opções: <NOME DE TESTE>'; Clicar 'Excluir perfil'; Foto "$t\4.png"
+Clicar 'Excluir'; $s.Restart()
+while((Nomes) -like '*<NOME DE TESTE>*' -and $s.Elapsed.TotalSeconds -lt 12){ Start-Sleep -Milliseconds 200 }
+Foto "$t\5.png"
+"pasta existe: $(Test-Path $HOME\.chatgpt-contas\teste-acao)"
+Get-Content "$HOME\.chatgpt-contas\gerenciador.json" -Raw
+explorer.exe <PROJETO>\gerenciador\target\release\gerenciador-chatgpt.exe; Start-Sleep 2
+"gerenciadores abertos apos segunda chamada: $(@(Get-Process gerenciador-chatgpt).Count)"
+Clicar 'Ajuda'; Clicar 'Como funciona'; Foto "$t\6.png"
+$b=New-Object Drawing.Bitmap 1860,1080; $gr=[Drawing.Graphics]::FromImage($b); $i=0
+foreach($n in 1..6){ $im=[Drawing.Image]::FromFile("$t\$n.png"); $gr.DrawImage($im,($i%3)*620,[math]::Floor($i/3)*540,615,535); $im.Dispose(); $i++ }
+$b.Save("$t\todas.png")
+exit 0
+
+--- saida
+perfil sobreviveu ao fechamento do gerenciador: True (27360)
+menu fechou: True
+padroes: SelectionItemPatternIdentifiers.Pattern
+parou em 2.1 s; restantes: 0; principal viva: True
+pasta existe: True
+{
+  "ingles": false,
+  "principal": null,
+  "perfis": {
+    "teste-acao": {
+      "nome": "<NOME DE TESTE>",
+      "icone": 3
+    }
+  }
+}
+gerenciadores abertos apos segunda chamada: 1
+NAO ACHEI Ajuda
+NAO ACHEI Como funciona
+

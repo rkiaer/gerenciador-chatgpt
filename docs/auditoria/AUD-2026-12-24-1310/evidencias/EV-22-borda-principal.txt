@@ -1,0 +1,94 @@
+Extraido do registro da sessao. Dados pessoais e caminhos locais ocultos; horarios em UTC.
+
+### 2026-12-23 19:14:28 UTC | PowerShell | Lê a configuração, os processos e a lista de janelas dos perfis
+
+--- comando
+Get-Content "$HOME\.chatgpt-contas\gerenciador.json" -Raw
+"pastas: $((Get-ChildItem $HOME\.chatgpt-contas -Directory).Name -join ', ')"
+Get-CimInstance Win32_Process | Where-Object { ($_.Name -eq 'ChatGPT.exe' -and $_.CommandLine -notlike '*--type=*') -or $_.Name -like 'gerenciador*' } | ForEach-Object { "$($_.ProcessId) <- $($_.ParentProcessId) $($_.CreationDate) $($_.CommandLine)" }
+Add-Type @'
+using System; using System.Text; using System.Collections.Generic; using System.Runtime.InteropServices;
+public class L { delegate bool E(IntPtr h,IntPtr l);
+[DllImport("user32.dll")] static extern bool EnumWindows(E e,IntPtr l);
+[DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h,out uint p);
+[DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+[DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+[DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h,uint c);
+[DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h,int i);
+[DllImport("user32.dll")] static extern int GetClassName(IntPtr h,StringBuilder s,int n);
+[DllImport("user32.dll")] static extern int GetWindowTextLength(IntPtr h);
+[DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h,out R r);
+[DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h,int a,out int v,int s);
+public struct R{public int L,T,Rr,B;}
+public static List<string> Run(uint[] pids){ var o=new List<string>(); int z=0; EnumWindows((h,l)=>{ z++; uint p; GetWindowThreadProcessId(h,out p); if(Array.IndexOf(pids,p)>=0){ var s=new StringBuilder(99); GetClassName(h,s,99); R r; GetWindowRect(h,out r); int c; DwmGetWindowAttribute(h,14,out c,4); bool v=IsWindowVisible(h); if(v||s.ToString().StartsWith("Gerenciador")) o.Add(string.Format("z{0} pid {1} {2} hwnd {3} vis={4} min={5} dono={6} ex={7:X} txt={8} cloak={9} [{10},{11},{12},{13}] user={14:X}",z,p,s,h,v,IsIconic(h),GetWindow(h,4),GetWindowLong(h,-20),GetWindowTextLength(h),c,r.L,r.T,r.Rr,r.B,GetWindowLong(h,-21))); } return true; },IntPtr.Zero); return o; } }
+'@
+$ids=[uint32[]]@(Get-Process ChatGPT,gerenciador-chatgpt -ErrorAction Ignore | Select-Object -Expand Id)
+[L]::Run($ids)
+exit 0
+
+--- saida
+{
+  "ingles": false,
+  "principal": null,
+  "perfis": {
+    "trabalho": {
+      "nome": "Trabalho",
+      "icone": 1,
+      "cor": 13746813,
+      "espessura": 6
+    }
+  }
+}
+pastas: trabalho
+33448 <- 32708 12/23/2026 12:28:51 "C:\Program Files\WindowsApps\OpenAI.Codex_26.1218.5643.0_x64__2p2nqsd0c76g0\app\ChatGPT.exe" --user-data-dir=C:\Users\<USUARIO>\.chatgpt-contas\trabalho\perfil
+32440 <- 33280 12/23/2026 16:03:28 "<PROJETO>\gerenciador-chatgpt.exe" --bordas
+11032 <- 13172 12/23/2026 16:03:59 "C:\utils\gerenciador-chatgpt.exe"
+28076 <- 13172 12/23/2026 16:12:39 "C:\Program Files\WindowsApps\OpenAI.Codex_26.1218.6710.0_x64__2p2nqsd0c76g0\app\ChatGPT.exe"
+z29 pid 28076 Chrome_WidgetWin_1 hwnd 25171286 vis=True min=False dono=0 ex=240100 txt=7 cloak=0 [-1505,144,-415,904] user=5CED580
+z34 pid 11032 Window Class hwnd 34413062 vis=True min=False dono=0 ex=40110 txt=22 cloak=0 [650,330,1270,870] user=943AB7D0
+z35 pid 32440 GerenciadorChatGPTBorda hwnd 5115846 vis=True min=False dono=0 ex=80800A0 txt=0 cloak=0 [-1410,222,-118,1054] user=7DC2D1
+z36 pid 33448 Chrome_WidgetWin_1 hwnd 5844246 vis=True min=False dono=0 ex=240100 txt=7 cloak=0 [-1404,228,-124,1048] user=3FAAB40
+z51 pid 11032 Winit Thread Event Target hwnd 51124368 vis=True min=False dono=0 ex=80800A0 txt=0 cloak=0 [0,0,16,16] user=943BDB20
+
+### 2026-12-23 19:14:51 UTC | Bash | Dá borda padrão à conta principal, testa e compila
+
+--- comando
+cd <PROJETO>/gerenciador
+T=<TEMP>
+python - <<'EOF'
+p='src/nucleo.rs'; s=open(p,encoding='utf-8').read()
+def r(a,b):
+    global s
+    assert s.count(a)==1,(a,s.count(a)); s=s.replace(a,b)
+r('''                espessura: 0,
+''','''                cor: 0x4d8dff,
+''')
+r("fn perfil_antigo_ganha_borda_e_principal_nao()","fn borda_padrao_distingue_a_conta_principal()")
+r("        assert_eq!(c.aparencia(&None).espessura, 0);","        let principal = c.aparencia(&None);\n        assert_eq!(principal.espessura, 4);\n        assert_ne!(principal.cor, a.cor);")
+open(p,'w',encoding='utf-8',newline='\n').write(s)
+EOF
+sed -i 's/^version = "0.2.0"/version = "0.2.1"/' Cargo.toml
+export RUSTFLAGS="--remap-path-prefix=$(cygpath -w $HOME)=~"
+cargo test 2>&1 | grep -E "^error|test result" -A6
+cp src/main.rs $T/main.bak; cp src/nucleo.rs $T/nucleo.bak; cp src/borda.rs $T/borda.bak
+sed -i 's/^const TITULO: &str = .*/const TITULO: \&str = "Gerenciador TESTE";/' src/main.rs
+sed -i 's/join("\.chatgpt-contas")/join(".chatgpt-contas-teste")/' src/nucleo.rs
+sed -i 's/w!("gerenciador-chatgpt-bordas")/w!("gerenciador-teste-bordas")/' src/borda.rs
+cargo build --release 2>&1 | grep -E "^error|Finished" -A8; cp target/release/gerenciador-chatgpt.exe $T/gerenciador-teste.exe
+cp $T/main.bak src/main.rs; cp $T/nucleo.bak src/nucleo.rs; cp $T/borda.bak src/borda.rs
+cargo build --release 2>&1 | grep -E "^error|Finished"; git diff --stat; grep -c -i "teste-bordas\|contas-teste\|Gerenciador TESTE" src/*.rs
+
+--- saida
+test result: ok. 6 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+    Finished `release` profile [optimized] target(s) in 33.95s
+    Finished `release` profile [optimized] target(s) in 23.59s
+ gerenciador/Cargo.lock    | 2 +-
+ gerenciador/Cargo.toml    | 2 +-
+ gerenciador/src/nucleo.rs | 8 +++++---
+ 3 files changed, 7 insertions(+), 5 deletions(-)
+src/borda.rs:0
+src/estilo.rs:0
+src/main.rs:0
+src/nucleo.rs:0
+

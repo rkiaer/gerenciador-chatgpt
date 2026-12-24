@@ -1,0 +1,64 @@
+Extraido do registro da sessao. Dados pessoais e caminhos locais ocultos; horarios em UTC.
+
+### 2026-12-23 18:44:53 UTC | Bash | Recompila a cópia de teste com pasta de perfis separada
+
+--- comando
+cd <PROJETO>/gerenciador
+T=<TEMP>
+taskkill //IM gerenciador-teste.exe //F >/dev/null 2>&1
+cp src/main.rs $T/main.bak; cp src/nucleo.rs $T/nucleo.bak
+sed -i 's/^const TITULO: &str = .*/const TITULO: \&str = "Gerenciador TESTE";/' src/main.rs
+sed -i 's/join("\.chatgpt-contas")/join(".chatgpt-contas-teste")/' src/nucleo.rs
+cargo build --release 2>&1 | grep -E "^error|Finished" -A8
+cp target/release/gerenciador-chatgpt.exe $T/gerenciador-teste.exe
+cp $T/main.bak src/main.rs; cp $T/nucleo.bak src/nucleo.rs
+grep -c "contas-teste\|TESTE" src/*.rs; ls -d ~/.chatgpt-contas-teste 2>&1
+
+--- saida
+Exit code 2
+    Finished `release` profile [optimized] target(s) in 17.12s
+src/borda.rs:0
+src/estilo.rs:0
+src/main.rs:0
+src/nucleo.rs:0
+ls: cannot access '/c/Users/<USUARIO>/.chatgpt-contas-teste': No such file or directory
+
+### 2026-12-23 18:45:01 UTC | PowerShell | Mede a borda no ChatGPT ao mover, minimizar e maximizar
+
+--- comando
+$t="<TEMP>"
+$r="$HOME\.chatgpt-contas-teste"
+New-Item -ItemType Directory -Force "$r\bordateste\codex","$r\bordateste\perfil" | Out-Null
+'{"perfis":{"bordateste":{"nome":"Borda Teste","icone":3,"cor":16727089,"espessura":6}}}' | Set-Content "$r\gerenciador.json"
+$g0=Start-Process "$t\gerenciador-teste.exe" -PassThru; Start-Sleep 3
+. "$t\ui.ps1"; . "$t\px.ps1"; $g=Get-Process -Id $g0.Id
+Clicar 'Abrir: Borda Teste'
+$c=$null; for($i=0;$i -lt 60 -and -not $c;$i++){ Start-Sleep -Milliseconds 300; $id=(Get-CimInstance Win32_Process -Filter "Name='ChatGPT.exe'" | Where-Object { $_.CommandLine -like '*contas-teste\bordateste*' -and $_.CommandLine -notlike '*--type=*' }).ProcessId; if($id){ $pp=Get-Process -Id $id; if($pp.MainWindowHandle -ne 0){$c=$pp} } }
+if(-not $c){ "nao abriu"; Foto "$t\1.png"; exit 0 }
+$h=$c.MainWindowHandle; "chat $($c.Id) hwnd $h"; Start-Sleep 4
+[void][B2]::SetForegroundWindow($h); Start-Sleep 1
+"frente: $([B2]::GetForegroundWindow() -eq $h)  esperado ff3c31"
+"normal:     $(Lados $h 3)"
+$q=Rect $h
+$b=New-Object Drawing.Bitmap 80,50; [Drawing.Graphics]::FromImage($b).CopyFromScreen($q.L-15,$q.T-15,0,0,$b.Size)
+$z=New-Object Drawing.Bitmap 800,500; $g2=[Drawing.Graphics]::FromImage($z); $g2.InterpolationMode='NearestNeighbor'; $g2.DrawImage($b,0,0,800,500); $z.Save("$t\canto.png")
+[void][B2]::SetWindowPos($h,0,200,150,1000,700,0x14); Start-Sleep -Milliseconds 400; "movida:     $(Lados $h 3)"
+$q=Rect $h; [void][B2]::ShowWindow($h,6); Start-Sleep 1; "minimizada: esq $(Px ($q.L-3) ($q.T+300))"
+[void][B2]::ShowWindow($h,9); Start-Sleep 1; "restaurada: $(Lados $h 3)"
+[void][B2]::ShowWindow($h,3); Start-Sleep 1; $m=Rect $h; "maximizada: $(Lados $h -3) rect $($m.L),$($m.T),$($m.Rr),$($m.B)"
+[void][B2]::ShowWindow($h,9); Start-Sleep 1; "de volta:   $(Lados $h 3)"
+Clicar 'Mais opções: Borda Teste'; Clicar 'Editar nome, ícone e borda'; Foto "$t\1.png"
+"processos do teste: $(@(Get-Process gerenciador-teste).Count)"
+exit 0
+
+--- saida
+chat 24688 hwnd 56366946
+frente: True  esperado ff3c31
+normal:     esq ac2821 dir ab2821 topo c72f26 base 6c1915
+movida:     esq ac2821 dir ab2821 topo c72f26 base 6c1915
+minimizada: esq fdfeff
+restaurada: esq ac2821 dir ab2821 topo c72f26 base 6c1915
+maximizada: esq ff3c31 dir ff3c31 topo ff3c31 base ff3c31 rect 0,0,1920,1168
+de volta:   esq ac2821 dir ab2821 topo c72f26 base 6c1915
+processos do teste: 2
+

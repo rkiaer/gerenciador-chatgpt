@@ -1,0 +1,109 @@
+Extraido do registro da sessao. Dados pessoais e caminhos locais ocultos; horarios em UTC.
+
+### 2026-12-23 18:45:56 UTC | Bash | Troca a moldura por um aro acima da janela e recompila a cópia de teste
+
+--- comando
+cd <PROJETO>/gerenciador
+T=<TEMP>
+python - <<'EOF'
+p='src/borda.rs'; s=open(p,encoding='utf-8').read()
+def r(a,b):
+    global s
+    assert s.count(a)==1,(a,s.count(a)); s=s.replace(a,b)
+r('''//! A moldura é uma janela lisa, um pouco maior, logo atrás da janela do ChatGPT.
+//! Maximizada não sobra espaço em volta, então vira um aro por cima, que ignora cliques.
+''','''//! A moldura é um aro logo acima da janela do ChatGPT, que ignora cliques. Atrás dela,
+//! a sombra do ChatGPT escureceria a cor. Maximizada, o aro passa para dentro da janela.
+''')
+r('''        atributo(janela, DWMWA_BORDER_COLOR, DWMWA_COLOR_NONE);
+''','')
+a=s.index("fn atributo("); b=s.index("fn posicionar_todas"); s=s[:a]+s[b:]
+a=s.index("        let e = (m.alvo.espessura"); b=s.index("        let mut opcoes = SWP")
+s=s[:a]+'''        let dpi = GetDpiForWindow(alvo) as i32;
+        let e = (m.alvo.espessura as i32 * dpi / 96).max(1);
+        let maximizada = IsZoomed(alvo).as_bool();
+        if !maximizada {
+            r = RECT { left: r.left - e, top: r.top - e, right: r.right + e, bottom: r.bottom + e };
+        }
+        let na_ordem = GetWindow(alvo, GW_HWNDPREV) == Ok(m.janela);
+        if m.aplicado == Some((r, maximizada)) && na_ordem {
+            return;
+        }
+        let (l, a) = (r.right - r.left, r.bottom - r.top);
+        let forma = m.aplicado.map(|(r, z)| (r.right - r.left, r.bottom - r.top, z));
+        if forma != Some((l, a, maximizada)) {
+            // Diâmetro dos cantos do Windows 11; maximizada, eles são retos.
+            let canto = if maximizada { 0 } else { 16 * dpi / 96 };
+            let externo = if maximizada { 0 } else { canto + 2 * e };
+            // A região arredondada exclui a última linha e coluna, daí o +1.
+            let fora = CreateRoundRectRgn(0, 0, l + 1, a + 1, externo, externo);
+            let dentro = CreateRoundRectRgn(e, e, l - e + 1, a - e + 1, canto, canto);
+            CombineRgn(Some(fora), Some(fora), Some(dentro), RGN_DIFF);
+            let _ = DeleteObject(dentro.into());
+            SetWindowRgn(m.janela, Some(fora), true); // a região passa a pertencer à janela
+        }
+        // Junto de uma janela "sempre visível", a moldura herdaria essa condição.
+        let depois_de = GetWindow(alvo, GW_HWNDPREV)
+            .ok()
+            .filter(|h| GetWindowLongPtrW(*h, GWL_EXSTYLE) as u32 & WS_EX_TOPMOST.0 == 0)
+            .unwrap_or(HWND_TOP);
+'''+s[b:]
+r("m.aplicado = Some((r, aro));","m.aplicado = Some((r, maximizada));")
+open(p,'w',encoding='utf-8',newline='\n').write(s)
+EOF
+taskkill //IM gerenciador-teste.exe //F >/dev/null 2>&1
+sed -i 's/^const TITULO: &str = .*/const TITULO: \&str = "Gerenciador TESTE";/' src/main.rs
+sed -i 's/join("\.chatgpt-contas")/join(".chatgpt-contas-teste")/' src/nucleo.rs
+cargo clippy --release 2>&1 | grep -E "^(error|warning)" -A8 | head -40
+cargo build --release 2>&1 | grep -E "^error|Finished" -A8
+cp target/release/gerenciador-chatgpt.exe $T/gerenciador-teste.exe
+cp $T/main.bak src/main.rs; cp $T/nucleo.bak src/nucleo.rs
+
+--- saida
+    Finished `release` profile [optimized] target(s) in 20.15s
+
+### 2026-12-23 18:46:05 UTC | PowerShell | Repete as medições, troca a cor e confere o encerramento automático
+
+--- comando
+$t="<TEMP>"
+$g0=Start-Process "$t\gerenciador-teste.exe" -PassThru; Start-Sleep 5
+. "$t\ui.ps1"; . "$t\px.ps1"; $g=Get-Process -Id $g0.Id
+$c=Get-Process -Id 24688; $h=$c.MainWindowHandle
+[void][B2]::SetForegroundWindow($h); Start-Sleep 1
+"normal:     $(Lados $h 3)"
+$q=Rect $h
+$b=New-Object Drawing.Bitmap 80,50; [Drawing.Graphics]::FromImage($b).CopyFromScreen($q.L-15,$q.T-15,0,0,$b.Size)
+$z=New-Object Drawing.Bitmap 800,500; $g2=[Drawing.Graphics]::FromImage($z); $g2.InterpolationMode='NearestNeighbor'; $g2.DrawImage($b,0,0,800,500); $z.Save("$t\canto.png")
+[void][B2]::SetWindowPos($h,0,240,120,1100,760,0x14); Start-Sleep -Milliseconds 400; "movida:     $(Lados $h 3)"
+$q=Rect $h; [void][B2]::ShowWindow($h,6); Start-Sleep 1; "minimizada: esq $(Px ($q.L-3) ($q.T+300))"
+[void][B2]::ShowWindow($h,9); Start-Sleep 1; "restaurada: $(Lados $h 3)"
+[void][B2]::ShowWindow($h,3); Start-Sleep 1; "maximizada: $(Lados $h -3)"
+[void][B2]::ShowWindow($h,9); Start-Sleep 1; "de volta:   $(Lados $h 3)"
+# outra janela na frente deve cobrir a borda
+[void][B2]::SetWindowPos((Jh),0,($q.L-100),($q.T+100),0,0,0x15); [void][B2]::SetForegroundWindow((Jh)); Start-Sleep 1
+"coberta:    esq $(Px ($q.L-3) ([int](($q.T+$q.B)/2))) (nao pode ser ff3c31)"
+Clicar 'Mais opções: Borda Teste'; Clicar 'Editar nome, ícone e borda'; Foto "$t\1.png"
+$e=@(Itens | Where-Object { $_.Current.Name -eq 'Cor da borda 4' })[0]; $e.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep -Milliseconds 300
+Clicar 'Salvar'; [void][B2]::SetForegroundWindow($h); Start-Sleep 3
+"nova cor:   $(Lados $h 3) (esperado 4d8dff)"
+Clicar 'Fechar'; Start-Sleep 2
+"gerenciador fechado, borda: esq $((Lados $h 3)); processos: $(@(Get-Process gerenciador-teste -ErrorAction Ignore).Count)"
+$aux=Get-Process gerenciador-teste; "auxiliar: $([int]($aux.WorkingSet64/1MB)) MB, CPU $([math]::Round($aux.CPU,2)) s em $([int]((Get-Date)-$aux.StartTime).TotalSeconds) s"
+& "$t\fechar-teste.ps1" 'contas-teste'; Start-Sleep 9
+"auxiliar encerrou sozinho: $(-not (Get-Process gerenciador-teste -ErrorAction Ignore))"
+exit 0
+
+--- saida
+normal:     esq ff3c31 dir ff3c31 topo ff3c31 base ff3c31
+movida:     esq ff3c31 dir ff3c31 topo ff3c31 base ff3c31
+minimizada: esq 2c7363
+restaurada: esq ff3c31 dir ff3c31 topo ff3c31 base ff3c31
+maximizada: esq ff3c31 dir ff3c31 topo ff3c31 base ff3c31
+de volta:   esq ff3c31 dir ff3c31 topo ff3c31 base ff3c31
+coberta:    esq ff3c31 (nao pode ser ff3c31)
+nova cor:   esq 4d8dff dir 4d8dff topo 4d8dff base 4d8dff (esperado 4d8dff)
+gerenciador fechado, borda: esq esq 4d8dff dir 4d8dff topo 4d8dff base 4d8dff; processos: 1
+auxiliar: 16 MB, CPU 0.58 s em 20 s
+encerrado 24688
+auxiliar encerrou sozinho: True
+

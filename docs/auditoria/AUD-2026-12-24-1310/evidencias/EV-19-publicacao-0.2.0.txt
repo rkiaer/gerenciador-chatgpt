@@ -1,0 +1,82 @@
+Extraido do registro da sessao. Dados pessoais e caminhos locais ocultos; horarios em UTC.
+
+### 2026-12-23 18:53:17 UTC | Bash | Atualiza o executável, prepara o repositório local e revisa os arquivos
+
+--- comando
+cd <PROJETO>
+if tasklist | grep -qi "gerenciador-chatgp"; then mv gerenciador-chatgpt.exe gerenciador-chatgpt-antigo.exe; fi
+cp gerenciador/target/release/gerenciador-chatgpt.exe . && ls -la *.exe
+ID=$(gh api user --jq .id)
+git init -q -b main && git config user.name "Raul Kiaer" && git config user.email "$ID+rkiaer@users.noreply.github.com" && git config core.autocrlf false
+git add -A && git ls-files -s | awk '{print $4}'
+echo "--- revisao"; git grep --cached -nIiE "<EMPRESA>|uol\.com|<EMPRESA>|C:\\\\Users|password|secret|token" || echo "nada sensivel"
+cd gerenciador && cargo clippy 2>&1 | grep -E "^(warning|error)" ; cargo test 2>&1 | grep "test result"
+
+--- saida
+-rwxr-xr-x 1 <USUARIO> 1049089 6449664 Dec 23 15:53 gerenciador-chatgpt.exe
+.gitignore
+README.md
+abrir-chatgpt.ps1
+docs/editar-perfil.png
+docs/perfis.png
+gerenciador/Cargo.lock
+gerenciador/Cargo.toml
+gerenciador/assets/Geist-Regular.ttf
+gerenciador/assets/Geist-SemiBold.ttf
+gerenciador/assets/OFL.txt
+gerenciador/assets/icone.ico
+gerenciador/assets/icone.png
+gerenciador/build.rs
+gerenciador/src/borda.rs
+gerenciador/src/estilo.rs
+gerenciador/src/main.rs
+gerenciador/src/nucleo.rs
+--- revisao
+gerenciador/src/nucleo.rs:641:        let raiz = Path::new(r"C:\Users\x\.chatgpt-contas");
+gerenciador/src/nucleo.rs:649:        let arg = r"--user-data-dir=c:\users\X\.chatgpt-contas\TI-2\perfil\";
+test result: ok. 6 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+### 2026-12-23 18:54:10 UTC | Bash | Cria o commit, o repositório público e a versão v0.2.0 com o executável
+
+--- comando
+cd <PROJETO>
+git commit -q -F - <<'EOF'
+Gerenciador de perfis do ChatGPT Desktop para Windows
+
+Abre várias contas do ChatGPT ao mesmo tempo, com pastas isoladas,
+interface em Rust e borda colorida por perfil.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+EOF
+git tag -a v0.2.0 -m "v0.2.0"
+gh repo create rkiaer/gerenciador-chatgpt --public --source . --remote origin --description "Abra várias contas do ChatGPT Desktop no Windows, cada uma com login e borda próprios." && git push -q -u origin main && git push -q origin v0.2.0
+H=$(sha256sum gerenciador-chatgpt.exe | cut -d' ' -f1)
+gh release create v0.2.0 gerenciador-chatgpt.exe --title "v0.2.0" --notes "Primeira versão pública.
+
+- Perfis com login, cookies e conversas locais isolados.
+- Cor e espessura da borda por perfil.
+- Interface em português e inglês.
+
+Requer Windows 11 e o ChatGPT da Microsoft Store. O executável não é assinado, e o SmartScreen pode exibir um aviso.
+
+SHA-256: \`$H\`"
+gh repo view rkiaer/gerenciador-chatgpt --json url,visibility,defaultBranchRef --jq '.url,.visibility,.defaultBranchRef.name'
+gh release view v0.2.0 -R rkiaer/gerenciador-chatgpt --json url,assets --jq '.url,(.assets[]|.name+" "+.digest)'; echo $H
+git log --format='%an <%ae> %s'; git status -sb | head -3
+for f in docs/perfis.png docs/editar-perfil.png README.md; do curl -s -o /dev/null -w "$f %{http_code}\n" https://raw.githubusercontent.com/rkiaer/gerenciador-chatgpt/main/$f; done
+
+--- saida
+https://github.com/rkiaer/gerenciador-chatgpt
+https://github.com/rkiaer/gerenciador-chatgpt/releases/tag/v0.2.0
+https://github.com/rkiaer/gerenciador-chatgpt
+PUBLIC
+main
+https://github.com/rkiaer/gerenciador-chatgpt/releases/tag/v0.2.0
+gerenciador-chatgpt.exe sha256:59bea7e69933c87ffe1ac3faee1269490bb479b60676faeab8a3f87fc3ac8c72
+59bea7e69933c87ffe1ac3faee1269490bb479b60676faeab8a3f87fc3ac8c72
+Raul Kiaer <30439235+rkiaer@users.noreply.github.com> Gerenciador de perfis do ChatGPT Desktop para Windows
+## main...origin/main
+docs/perfis.png 200
+docs/editar-perfil.png 200
+README.md 200
+

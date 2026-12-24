@@ -1,0 +1,176 @@
+Extraido do registro da sessao. Dados pessoais e caminhos locais ocultos; horarios em UTC.
+
+### 2026-12-23 18:40:10 UTC | Bash | Cria a moldura, as opções de cor e espessura e verifica a compilação
+
+--- comando
+cd <PROJETO>/gerenciador
+cat > src/borda.rs <<'EOF'
+//! Moldura colorida em volta das janelas do ChatGPT de cada perfil.
+//!
+//! Roda em um processo auxiliar (`--bordas`) para continuar depois que o gerenciador
+//! é fechado; termina sozinho quando não há mais nenhum perfil com borda aberto.
+//! A moldura é uma janela lisa, um pouco maior, logo atrás da janela do ChatGPT.
+//! Maximizada não sobra espaço em volta, então vira um aro por cima, que ignora cliques.
+
+use crate::nucleo::{self, ESPESSURA_MAXIMA};
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::process::Command;
+use std::sync::Mutex;
+use std::time::Duration;
+use windows::Win32::Foundation::*;
+use windows::Win32::Graphics::Dwm::*;
+use windows::Win32::Graphics::Gdi::*;
+use windows::Win32::System::Threading::{CreateMutexW, OpenMutexW, SYNCHRONIZATION_SYNCHRONIZE};
+use windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent};
+use windows::Win32::UI::HiDpi::*;
+use windows::Win32::UI::WindowsAndMessaging::*;
+use windows::core::{HSTRING, PCWSTR, w};
+
+pub const ARGUMENTO: &str = "--bordas";
+const TRAVA: PCWSTR = w!("gerenciador-chatgpt-bordas");
+const CLASSE: PCWSTR = w!("GerenciadorChatGPTBorda");
+
+#[derive(Clone, Copy, PartialEq)]
+struct Alvo {
+    janela: isize,
+    pid: u32,
+    cor: u32,
+    espessura: u8,
+}
+
+struct Moldura {
+    janela: HWND,
+    alvo: Alvo,
+    /// Posição e modo já aplicados; `None` enquanto escondida.
+    aplicado: Option<(RECT, bool)>,
+}
+
+/// O que a varredura encontrou, para a thread das janelas.
+static ALVOS: Mutex<Vec<Alvo>> = Mutex::new(Vec::new());
+
+thread_local! {
+    static MOLDURAS: RefCell<HashMap<isize, Moldura>> = RefCell::default();
+    static GANCHOS: RefCell<HashMap<u32, HWINEVENTHOOK>> = RefCell::default();
+}
+
+/// Inicia o processo auxiliar, se ainda não estiver rodando.
+pub fn garantir() {
+    unsafe {
+        if let Ok(h) = OpenMutexW(SYNCHRONIZATION_SYNCHRONIZE, false, TRAVA) {
+            let _ = CloseHandle(h);
+            return;
+        }
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        let _ = Command::new(exe).arg(ARGUMENTO).spawn();
+    }
+}
+
+pub fn executar(raiz: PathBuf) {
+    unsafe {
+        // O identificador fica aberto até o fim do processo: é ele que impede cópias.
+        let Ok(_trava) = CreateMutexW(None, false, TRAVA) else { return };
+        if GetLastError() == ERROR_ALREADY_EXISTS {
+            return;
+        }
+        let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+        RegisterClassW(&WNDCLASSW {
+            lpfnWndProc: Some(procedimento),
+            lpszClassName: CLASSE,
+            ..Default::default()
+        });
+        std::thread::spawn(move || varrer(raiz));
+        SetWinEventHook(
+            EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, None, Some(evento), 0, 0,
+            WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS,
+        );
+        SetTimer(None, 0, 300, None);
+        let mut m = MSG::default();
+        while GetMessageW(&mut m, None, 0, 0).as_bool() {
+            if m.message == WM_TIMER && m.hwnd.is_invalid() {
+                atualizar_alvos();
+                posicionar_todas();
+            } else {
+                DispatchMessageW(&m);
+            }
+        }
+    }
+}
+
+fn varrer(raiz: PathBuf) {
+    let mut va
+[... 13356 caracteres cortados ...]
+ da borda da janela. ",""),("The icon sets the window border color. ",""),
+('''            escolher_icone(ui, &mut self.novo.icone, rotulo);
+''','''            escolher_icone(ui, &mut self.novo.icone, rotulo);
+            let textos = self.textos_borda();
+            ui.label(RichText::new(self.t("Borda da janela", "Window border")).font(forte(13.5)));
+            escolher_borda(ui, &mut self.novo.cor, &mut self.novo.espessura, textos);
+'''),
+('''                    escolher_icone(ui, &mut a.icone, self.t("Ícone", "Icon"));
+''','''                    escolher_icone(ui, &mut a.icone, self.t("Ícone", "Icon"));
+                    ui.label(RichText::new(self.t("Borda da janela", "Window border")).font(forte(13.5)));
+                    escolher_borda(ui, &mut a.cor, &mut a.espessura, self.textos_borda());
+'''),
+('''    fn chaves(&self)''','''    fn textos_borda(&self) -> [&'static str; 3] {
+        if self.config.ingles {
+            ["Border color", "Custom", "Thickness (0 = no border)"]
+        } else {
+            ["Cor da borda", "Outra cor", "Espessura (0 = sem borda)"]
+        }
+    }
+
+    fn chaves(&self)'''),
+("Editar nome e ícone","Editar nome, ícone e borda"),("Edit name and icon","Edit name, icon and border"),
+('''        ui.painter().rect_filled(r, 7.0, CARTAO);
+''','''        ui.painter().rect_filled(r, 7.0, CARTAO);
+        if a.espessura > 0 {
+            let faixa = Rect::from_min_size(r.min + vec2(0.0, 10.0), vec2(4.0, 40.0));
+            ui.painter().rect_filled(faixa, 2.0, rgb(a.cor));
+        }
+'''),
+])
+EOF
+sed -n '/^const PERFIS/,/^];/p' src/estilo.rs
+cargo clippy --release 2>&1 | grep -E "^(error|warning)" -A9 | head -90
+
+--- saida
+const PERFIS: [(&str, u32, u32); 8] = [
+    ("\u{E80F}", 0xe3f1ec, 0x1f6a5a), // casa
+    ("\u{E821}", 0xf2e3ba, 0x7a5c12), // maleta
+    ("\u{E77B}", 0xd9ecee, 0x0d636b), // pessoa
+    ("\u{E716}", 0xe6e3f0, 0x55498a), // equipe
+    ("\u{E943}", 0xe4e4e4, 0x404040), // código
+    ("\u{E7BE}", 0xf6dfd3, 0x9a4a24), // estudo
+    ("\u{E734}", 0xf7ecc4, 0x86690c), // estrela
+    ("\u{EB51}", 0xf6dade, 0x9c3146), // coração
+];
+
+### 2026-12-23 18:40:52 UTC | Bash | Compila a cópia de teste, a versão final e roda os testes unitários
+
+--- comando
+cd <PROJETO>/gerenciador
+T=<TEMP>
+sed -i 's/^const TITULO: &str = .*/const TITULO: \&str = "Gerenciador TESTE";/' src/main.rs
+cargo build --release 2>&1 | grep -E "^(error|warning)|Finished" -A8
+cp target/release/gerenciador-chatgpt.exe $T/gerenciador-teste.exe
+sed -i 's/^const TITULO: &str = .*/const TITULO: \&str = "Gerenciador do ChatGPT";/' src/main.rs
+(cargo test 2>&1 | grep -E "^error|^test |test result") & (cargo build --release 2>&1 | grep -E "^error|Finished") & wait
+grep -n "^const TITULO" src/main.rs
+
+--- saida
+    Finished `release` profile [optimized] target(s) in 27.31s
+    Finished `release` profile [optimized] target(s) in 39.13s
+test nucleo::testes::ciclo_real ... ignored
+test nucleo::testes::tempo_varredura ... ignored
+test borda::testes::cor_do_windows ... ok
+test nucleo::testes::slug ... ok
+test nucleo::testes::perfil_antigo_ganha_borda_e_principal_nao ... ok
+test nucleo::testes::classificacao ... ok
+test nucleo::testes::exclusao_so_aceita_filho_direto ... ok
+test nucleo::testes::criar_e_recarregar ... ok
+test result: ok. 6 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.07s
+15:const TITULO: &str = "Gerenciador do ChatGPT";
+

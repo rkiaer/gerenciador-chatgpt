@@ -1,0 +1,57 @@
+Testes, clippy e compilacao final da auditoria, 2026-12-24 (UTC-3), sem RUSTFLAGS
+
+   Compiling harfrust v0.15.0
+   Compiling skrifa v0.49.0
+   Compiling epaint v0.38.1
+   Compiling egui v0.38.1
+   Compiling accesskit_windows v0.35.3
+   Compiling sysinfo v0.40.5
+   Compiling accesskit_winit v0.34.3
+   Compiling egui_glow v0.38.1
+   Compiling egui-winit v0.38.1
+   Compiling eframe v0.38.1
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5m 37s
+     Running unittests src\main.rs (target\debug\deps\gerenciador_chatgpt-c7e2e9997a4e8a2d.exe)
+
+running 8 tests
+test nucleo::testes::ciclo_real ... ignored
+test nucleo::testes::tempo_varredura ... ignored
+test borda::testes::cor_do_windows ... ok
+test nucleo::testes::borda_padrao_distingue_a_conta_principal ... ok
+test nucleo::testes::classificacao ... ok
+test nucleo::testes::exclusao_so_aceita_filho_direto ... ok
+test nucleo::testes::slug ... ok
+test nucleo::testes::criar_e_recarregar ... ok
+
+test result: ok. 6 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+    Checking accesskit_winit v0.34.3
+    Checking egui-winit v0.38.1
+    Checking eframe v0.38.1
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 20s
+   Compiling gerenciador-chatgpt v0.2.1 (<PROJETO>\gerenciador)
+    Finished `release` profile [optimized] target(s) in 1m 21s
+9c04b92fc412fff2a51fbc31acf2bd72bbf52f2ea4505294022004eff8292d6f *../gerenciador-chatgpt.exe
+dd8553ca9184e95d785eba72189473b6d8be8a4d1b3ad570e248541b789321cb *target/release/gerenciador-chatgpt.exe
+src/nucleo.rs:180:    let livre = |s: &str| !usados.iter().any(|u| u.eq_ignore_ascii_case(s));
+src/nucleo.rs-181-    if livre(&base) {
+src/nucleo.rs-182-        return base;
+src/nucleo.rs-183-    }
+--
+src/nucleo.rs:387:            p.name().eq_ignore_ascii_case("ChatGPT.exe")
+src/nucleo.rs-388-                && p.exe().is_some_and(|e| {
+src/nucleo.rs-389-                    e.to_string_lossy().to_lowercase().contains(r"\windowsapps\openai.codex_")
+src/nucleo.rs-390-                })
+--
+src/nucleo.rs:686:    /// `cargo test tempo_varredura -- --ignored --nocapture`
+src/nucleo.rs-687-    #[test]
+src/nucleo.rs:688:    #[ignore]
+src/nucleo.rs-689-    fn tempo_varredura() {
+src/nucleo.rs-690-        for _ in 0..4 {
+src/nucleo.rs-691-            let t = Instant::now();
+--
+src/nucleo.rs:698:    /// `cargo test ciclo_real -- --ignored --nocapture`
+src/nucleo.rs-699-    #[test]
+src/nucleo.rs:700:    #[ignore]
+
+[exited with code 0]

@@ -1,0 +1,127 @@
+Extraido do registro da sessao. Dados pessoais e caminhos locais ocultos; horarios em UTC.
+
+### 2026-12-22 21:40:31 UTC | Bash | Cria o script abrir-chatgpt.ps1 na pasta do projeto
+
+--- comando
+ls -A && { printf '\xEF\xBB\xBF'; cat <<'EOF'
+<#
+.SYNOPSIS
+  Abre o ChatGPT Desktop (Microsoft Store) com uma conta separada.
+.DESCRIPTION
+  Cada conta tem a própria pasta em %USERPROFILE%\.chatgpt-contas\<conta>,
+  com login, conversas locais do Codex e cookies isolados.
+  A janela normal do ChatGPT e a pasta ~\.codex não são alteradas.
+  Sem o nome da conta, lista as contas já criadas.
+.EXAMPLE
+  .\abrir-chatgpt.ps1 trabalho
+#>
+param(
+    [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9_-]*$')]
+    [string]$Conta
+)
+$ErrorActionPreference = 'Stop'
+$raiz = Join-Path $HOME '.chatgpt-contas'
+
+if (-not $Conta) {
+    'Uso: .\abrir-chatgpt.ps1 <conta>'
+    $contas = @(Get-ChildItem $raiz -Directory -ErrorAction Ignore)
+    if ($contas) { 'Contas criadas:'; $contas | ForEach-Object { "  $($_.Name)" } }
+    return
+}
+
+# A pasta do app muda a cada atualização; por isso é localizada sempre.
+$app = Get-AppxPackage -Name OpenAI.Codex | Select-Object -First 1
+if (-not $app) { throw 'ChatGPT Desktop (Microsoft Store) não está instalado.' }
+$exe = Join-Path $app.InstallLocation 'app\ChatGPT.exe'
+if (-not (Test-Path $exe)) { throw "Executável não encontrado: $exe" }
+
+$dados  = Join-Path $raiz "$Conta\codex"
+$perfil = Join-Path $raiz "$Conta\perfil"
+New-Item -ItemType Directory -Force $dados, $perfil | Out-Null
+
+# O app herda as variáveis; o terminal volta ao estado anterior no final.
+$antes = $env:CODEX_HOME, $env:CODEX_ELECTRON_USER_DATA_PATH
+try {
+    $env:CODEX_HOME = $dados
+    $env:CODEX_ELECTRON_USER_DATA_PATH = $perfil
+    Start-Process $exe -ArgumentList "--user-data-dir=`"$perfil`""
+} finally {
+    $env:CODEX_HOME, $env:CODEX_ELECTRON_USER_DATA_PATH = $antes
+}
+"ChatGPT aberto com a conta '$Conta'."
+EOF
+} > abrir-chatgpt.ps1
+
+--- saida
+(Bash completed with no output)
+
+### 2026-12-22 21:40:38 UTC | PowerShell | Testa o script no PowerShell 5.1 e 7 com uma conta descartável
+
+--- comando
+$s='<PROJETO>\abrir-chatgpt.ps1'; $n='teste-claude'; $r="$HOME\.chatgpt-contas"
+"politica pwsh/5.1: $(Get-ExecutionPolicy) / $(powershell.exe -NoProfile -Command Get-ExecutionPolicy)"
+"raiz ja existia: $(Test-Path $r)"
+"--- nome invalido"; try { & $s '..\x' } catch { "recusado" }
+function Get-Test { @(Get-CimInstance Win32_Process -Filter "Name='ChatGPT.exe'" | Where-Object { $_.CommandLine -like "*$n*" -and $_.CommandLine -notlike '*--type=*' }) }
+"--- 5.1"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& '$s' $n; 'env limpo: ' + (-not `$env:CODEX_HOME -and -not `$env:CODEX_ELECTRON_USER_DATA_PATH)"
+Start-Sleep 12
+$a=Get-Test; "instancias: $($a.Count) pid $($a.ProcessId)"
+"--- segunda chamada (pwsh)"; & $s $n; "env limpo: $(-not $env:CODEX_HOME)"
+Start-Sleep 6
+$b=Get-Test; "instancias: $($b.Count) pid $($b.ProcessId)"
+"--- lista"; & $s
+"dados: $((Get-ChildItem "$r\$n\codex" -Force).Count) perfil: $((Get-ChildItem "$r\$n\perfil" -Force).Count) auth: $(Test-Path "$r\$n\codex\auth.json")"
+"original vivo: $([bool](Get-Process -Id 41012 -ErrorAction Ignore))"
+exit 0
+
+--- saida
+politica pwsh/5.1: Bypass / Bypass
+raiz ja existia: False
+--- nome invalido
+recusado
+--- 5.1
+ChatGPT aberto com a conta 'teste-claude'.
+env limpo: True
+instancias: 1 pid 24600
+--- segunda chamada (pwsh)
+ChatGPT aberto com a conta 'teste-claude'.
+env limpo: True
+instancias: 1 pid 24600
+--- lista
+Uso: .\abrir-chatgpt.ps1 <conta>
+Contas criadas:
+  teste-claude
+dados: 26 perfil: 38 auth: False
+original vivo: True
+
+### 2026-12-22 21:41:09 UTC | PowerShell | Fecha a instância de teste, apaga a conta descartável e confere a política de execução
+
+--- comando
+$r="$HOME\.chatgpt-contas"
+$main=Get-CimInstance Win32_Process -Filter "ProcessId=24600"
+if($main.CommandLine -like '*teste-claude*'){
+ $all=Get-CimInstance Win32_Process
+ $tree=@(24600); do { $n=$tree.Count; $tree+=@($all | Where-Object { $_.ParentProcessId -in $tree -and $_.ProcessId -notin $tree -and $_.CreationDate -ge $main.CreationDate } | Select-Object -Expand ProcessId) } while($tree.Count -gt $n)
+ $tree | ForEach-Object { Stop-Process -Id $_ -Force -Confirm:$false -ErrorAction SilentlyContinue }
+}
+Start-Sleep 2
+"contas na raiz: $((Get-ChildItem $r).Name -join ',')"
+Remove-Item -LiteralPath "$r\teste-claude" -Recurse -Force -Confirm:$false -ErrorAction SilentlyContinue
+if((Test-Path $r) -and -not (Get-ChildItem $r -Force)){ Remove-Item -LiteralPath $r -Force -Confirm:$false }
+"raiz restante: $(Test-Path $r)  original vivo: $([bool](Get-Process -Id 41012 -ErrorAction Ignore))"
+Get-ExecutionPolicy -List | Format-Table -AutoSize
+exit 0
+
+--- saida
+contas na raiz: teste-claude
+raiz restante: False  original vivo: True
+
+        Scope ExecutionPolicy
+        ----- ---------------
+MachinePolicy       Undefined
+   UserPolicy       Undefined
+      Process          Bypass
+  CurrentUser    RemoteSigned
+ LocalMachine    RemoteSigned
+

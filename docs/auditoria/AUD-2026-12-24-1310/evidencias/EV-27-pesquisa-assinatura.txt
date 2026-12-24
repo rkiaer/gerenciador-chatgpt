@@ -1,0 +1,16 @@
+Fontes consultadas em 2026-12-23. Resumo das paginas; nenhum certificado foi comprado.
+
+- Microsoft, opcoes de assinatura: https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options
+  A Store assina de novo o pacote MSIX, sem custo. EXE e MSI precisam chegar assinados. OV: US$ 150 a 300 por ano.
+- Microsoft, SmartScreen: https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation
+  Um arquivo assinado ainda pode gerar aviso ate ganhar reputacao. O EV nao evita isso desde 2024.
+- Azure Artifact Signing: https://learn.microsoft.com/en-us/azure/artifact-signing/quickstart
+  O Brasil nao esta na lista de paises.
+- SignPath Foundation: https://signpath.org/terms.html
+  Gratis para codigo aberto. Exige compilacao automatizada e reputacao verificavel. O editor exibido e a SignPath Foundation.
+- Certum Open Source na nuvem: https://shop.certum.eu/open-source-code-signing-on-simplysign.html
+  EUR 49, com o mesmo valor bruto e liquido. A pagina nao informa validade nem aceite de documentos brasileiros.
+- Cambio: https://economia.awesomeapi.com.br/json/last/EUR-BRL,USD-BRL
+  EUR/BRL 6,0338 e USD/BRL 5,6489 (venda) em 2026-12-23. EUR 49 = cerca de R$ 296, sem IOF. Aliquota do IOF: nao verificada.
+- Cupons: https://shop.trustico.com/pages/certum-alternative
+  CERTUM25 aparece como cupom da Trustico, e nao da Certum. Nenhum cupom foi confirmado.

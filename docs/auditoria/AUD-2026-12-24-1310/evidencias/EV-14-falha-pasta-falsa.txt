@@ -1,0 +1,128 @@
+Extraido do registro da sessao. Dados pessoais e caminhos locais ocultos; horarios em UTC.
+
+### 2026-12-23 18:41:04 UTC | PowerShell | Abre um ChatGPT temporário e mede a borda ao mover, minimizar e maximizar
+
+--- comando
+$t="<TEMP>"
+$casa="$t\casa"; $r="$casa\.chatgpt-contas"
+New-Item -ItemType Directory -Force "$r\bordateste\codex","$r\bordateste\perfil" | Out-Null
+'{"perfis":{"bordateste":{"nome":"Borda Teste","icone":3,"cor":16727089,"espessura":6}}}' | Set-Content "$r\gerenciador.json"
+@'
+Add-Type 'using System; using System.Runtime.InteropServices; public class B2 {
+[DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h,int a,out R v,int s);
+[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h,int c);
+[DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h,IntPtr a,int x,int y,int w,int c,uint f);
+[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+public struct R{public int L,T,Rr,B;} }'
+function Px($x,$y){ $b=New-Object Drawing.Bitmap 1,1; $g=[Drawing.Graphics]::FromImage($b); $g.CopyFromScreen($x,$y,0,0,$b.Size); $b.GetPixel(0,0).Name.Substring(2) }
+function Rect($h){ $q=New-Object B2+R; [void][B2]::DwmGetWindowAttribute($h,9,[ref]$q,16); $q }
+function Lados($h,$d){ $q=Rect $h; $mx=[int](($q.L+$q.Rr)/2); $my=[int](($q.T+$q.B)/2); "esq $(Px ($q.L-$d) $my) dir $(Px ($q.Rr-1+$d) $my) topo $(Px $mx ($q.T-$d)) base $(Px $mx ($q.B-1+$d))" }
+'@ | Set-Content "$t\px.ps1"
+$env:USERPROFILE=$casa
+$g0=Start-Process "$t\gerenciador-teste.exe" -PassThru; Start-Sleep 3
+. "$t\ui.ps1"; . "$t\px.ps1"; $g=Get-Process -Id $g0.Id
+Clicar 'Abrir: Borda Teste'
+$c=$null; for($i=0;$i -lt 60 -and -not $c;$i++){ Start-Sleep -Milliseconds 300; $id=(Get-CimInstance Win32_Process -Filter "Name='ChatGPT.exe'" | Where-Object { $_.CommandLine -like '*casa\.chatgpt-contas\bordateste*' -and $_.CommandLine -notlike '*--type=*' }).ProcessId; if($id){ $pp=Get-Process -Id $id; if($pp.MainWindowHandle -ne 0){$c=$pp} } }
+$h=$c.MainWindowHandle; Start-Sleep 4
+[void][B2]::SetForegroundWindow($h); Start-Sleep 1
+"frente: $([B2]::GetForegroundWindow() -eq $h)  esperado ff3c31"
+"normal:     $(Lados $h 3)"
+$q=Rect $h
+$b=New-Object Drawing.Bitmap 80,50; [Drawing.Graphics]::FromImage($b).CopyFromScreen($q.L-15,$q.T-15,0,0,$b.Size)
+$z=New-Object Drawing.Bitmap 800,500; $g2=[Drawing.Graphics]::FromImage($z); $g2.InterpolationMode='NearestNeighbor'; $g2.DrawImage($b,0,0,800,500); $z.Save("$t\canto.png")
+[void][B2]::SetWindowPos($h,0,200,150,1000,700,0x14); Start-Sleep -Milliseconds 400; "movida:     $(Lados $h 3)"
+$q=Rect $h; [void][B2]::ShowWindow($h,6); Start-Sleep 1; "minimizada: esq $(Px ($q.L-3) ($q.T+300))"
+[void][B2]::ShowWindow($h,9); Start-Sleep 1; "restaurada: $(Lados $h 3)"
+[void][B2]::ShowWindow($h,3); Start-Sleep 1; "maximizada: $(Lados $h -10)"
+[void][B2]::ShowWindow($h,9); Start-Sleep 1
+Clicar 'Mais opções: Borda Teste'; Clicar 'Editar nome, ícone e borda'; Foto "$t\1.png"
+"auxiliares: $(@(Get-Process gerenciador-teste).Count - 1)"
+"itens: $(Nomes)"
+exit 0
+
+--- saida
+MethodException:
+Line |
+  23 |  [void][B2]::SetForegroundWindow($h); Start-Sleep 1
+     |  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert argument "h", with value: "", for "SetForegroundWindow" to type "System.IntPtr": "Cannot convert null to type "System.IntPtr"."
+frente: False  esperado ff3c31
+MethodException: <TEMP>\px.ps1:9
+Line |
+   9 |  … Object B2+R; [void][B2]::DwmGetWindowAttribute($h,9,[ref]$q,16); $q }
+     |                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert argument "h", with value: "", for "DwmGetWindowAttribute" to type "System.IntPtr": "Cannot
+     | convert null to type "System.IntPtr"."
+MethodInvocationException: <TEMP>\px.ps1:8
+Line |
+   8 |  … pyFromScreen($x,$y,0,0,$b.Size); $b.GetPixel(0,0).Name.Substring(2) }
+     |                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Exception calling "Substring" with "1" argument(s): "startIndex cannot be larger than length of string.
+     | (Parameter 'startIndex')"
+normal:     esq 216b5c dir 000000 topo  base 000000
+MethodException: <TEMP>\px.ps1:9
+Line |
+   9 |  … Object B2+R; [void][B2]::DwmGetWindowAttribute($h,9,[ref]$q,16); $q }
+     |                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert argument "h", with value: "", for "DwmGetWindowAttribute" to type "System.IntPtr": "Cannot
+     | convert null to type "System.IntPtr"."
+MethodException:
+Line |
+  29 |  [void][B2]::SetWindowPos($h,0,200,150,1000,700,0x14); Start-Sleep -Mi …
+     |  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert argument "h", with value: "", for "SetWindowPos" to type "System.IntPtr": "Cannot convert null to type "System.IntPtr"."
+MethodException: <TEMP>\px.ps1:9
+Line |
+   9 |  … Object B2+R; [void][B2]::DwmGetWindowAttribute($h,9,[ref]$q,16); $q }
+     |                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert argument "h", with value: "", for "DwmGetWindowAttribute" to type "System.IntPtr": "Cannot
+     | convert null to type "System.IntPtr"."
+MethodInvocationException: <TEMP>\px.ps1:8
+Line |
+   8 |  … pyFromScreen($x,$y,0,0,$b.Size); $b.GetPixel(0,0).Name.Substring(2) }
+     |                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Exception calling "Substring" with "1" argument(s): "startIndex cannot be larger than length of string.
+     | (Parameter 'startIndex')"
+movida:     esq 216b5c dir 000000 topo  base 000000
+MethodException: <TEMP>\px.ps1:9
+Line |
+   9 |  … Object B2+R; [void][B2]::DwmGetWindowAttribute($h,9,[ref]$q,16); $q }
+     |                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert argument "h", with value: "", for "DwmGetWindowAttribute" to type "System.IntPtr": "Cannot
+     | convert null to type "System.IntPtr"."
+MethodException:
+Line |
+  30 |  $q=Rect $h; [void][B2]::ShowWindow($h,6); Start-Sleep 1; "minimizada: …
+     |              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cann
+[... 1956 caracteres cortados ...]
+
+     |                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Exception calling "Substring" with "1" argument(s): "startIndex cannot be larger than length of string.
+     | (Parameter 'startIndex')"
+maximizada: esq 000000 dir 216b5c topo 000000 base
+MethodException:
+Line |
+  33 |  [void][B2]::ShowWindow($h,9); Start-Sleep 1
+     |  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot convert argument "h", with value: "", for "ShowWindow" to type "System.IntPtr": "Cannot convert null to type "System.IntPtr"."
+auxiliares: 0
+itens: Custom: | Button:Fechar | Button:Maximizar | Button:Minimizar | Button:Idioma | Button:Ajuda | Button:Perfis | Button:Novo perfil | Button:Sessões | Button:Configurações | Button:Mais opções: ChatGPT | Button:Abrir: ChatGPT | Button:Mais opções: Borda Teste | Button:Abrir: Borda Teste | Button:Adicionar perfil | Window: | Text:Editar perfil | Edit: | RadioButton:Ícone 1 | RadioButton:Ícone 2 | RadioButton:Ícone 3 | RadioButton:Ícone 4 | RadioButton:Ícone 5 | RadioButton:Ícone 6 | RadioButton:Ícone 7 | RadioButton:Ícone 8 | Text:Borda da janela | RadioButton:Cor da borda 1 | RadioButton:Cor da borda 2 | RadioButton:Cor da borda 3 | RadioButton:Cor da borda 4 | RadioButton:Cor da borda 5 | RadioButton:Cor da borda 6 | RadioButton:Cor da borda 7 | RadioButton:Cor da borda 8 | Button:Color | Text:Outra cor | Text:Espessura (0 = sem borda) | Slider:Espessura (0 = sem borda) | Spinner:Espessura (0 = sem borda) | Button:Salvar | Button:Cancelar
+
+### 2026-12-23 18:44:25 UTC | PowerShell | Repete a abertura e mostra o estado dos processos de teste
+
+--- comando
+$t="<TEMP>"
+. "$t\ui.ps1"; $g=Get-Process gerenciador-teste -ErrorAction Ignore | Sort-Object StartTime | Select-Object -First 1
+Clicar 'Cancelar'; Clicar 'Abrir: Borda Teste'; Start-Sleep 14; Foto "$t\1.png"
+Get-CimInstance Win32_Process | Where-Object { ($_.Name -eq 'ChatGPT.exe' -and $_.CommandLine -notlike '*--type=*') -or $_.Name -like 'gerenciador*' } | ForEach-Object { "$($_.ProcessId) $($_.CreationDate) $($_.CommandLine)" }
+Get-ChildItem "$t\casa\.chatgpt-contas\bordateste\*" -Force | ForEach-Object { "$($_.Name): $((Get-ChildItem $_ -Force -ErrorAction Ignore).Count)" }
+exit 0
+
+--- saida
+33448 12/23/2026 12:28:51 "C:\Program Files\WindowsApps\OpenAI.Codex_26.1218.5643.0_x64__2p2nqsd0c76g0\app\ChatGPT.exe" --user-data-dir=C:\Users\<USUARIO>\.chatgpt-contas\trabalho\perfil
+19020 12/23/2026 15:43:14 "<TEMP>\gerenciador-teste.exe"
+codex: 1
+perfil: 32
+

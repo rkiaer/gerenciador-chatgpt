@@ -1,0 +1,120 @@
+Extraido do registro da sessao. Dados pessoais e caminhos locais ocultos; horarios em UTC.
+
+### 2026-12-22 21:26:23 UTC | PowerShell | Localiza a instalação do ChatGPT/Codex, processos e pastas de dados, sem alterar nada
+
+--- comando
+Get-AppxPackage | Where-Object { $_.Name -match 'OpenAI|ChatGPT|Codex' } | Format-List Name,Version,PackageFamilyName,InstallLocation,SignatureKind
+"--- processos"
+Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'ChatGPT|Codex' -or $_.ExecutablePath -match 'OpenAI' } | ForEach-Object { "$($_.ProcessId) <- $($_.ParentProcessId) $($_.ExecutablePath) TYPE=$([regex]::Match([string]$_.CommandLine,'--type=\S+').Value) UDD=$([regex]::Match([string]$_.CommandLine,'--user-data-dir=("[^"]+"|\S+)').Value)" }
+"--- pastas"
+foreach($p in "$HOME\.codex","$env:APPDATA\Codex","$env:APPDATA\ChatGPT","$env:LOCALAPPDATA\Codex","$env:LOCALAPPDATA\OpenAI","$env:LOCALAPPDATA\Programs\ChatGPT","$env:LOCALAPPDATA\Programs\Codex"){ "$p : $(Test-Path $p)" }
+Get-ChildItem "$env:LOCALAPPDATA\Packages" -Directory | Where-Object Name -match 'OpenAI|ChatGPT|Codex' | Select-Object -Expand FullName
+"CODEX_HOME=$env:CODEX_HOME"
+Get-Command codex -ErrorAction Ignore | Select-Object -Expand Source
+exit 0
+
+--- saida
+Name              : OpenAI.CodexPrimaryRuntime.v26-1218-836-0
+Version           : 26.1218.836.0
+PackageFamilyName : OpenAI.CodexPrimaryRuntime.v26-1218-836-0_3k8sg7r9htsxt
+InstallLocation   : C:\Program
+                    Files\WindowsApps\OpenAI.CodexPrimaryRuntime.v26-1218-836-0_26.1218.836.0_x64__3k8sg7r9htsxt
+SignatureKind     : Developer
+
+Name              : OpenAI.Codex
+Version           : 26.1215.8310.0
+PackageFamilyName : OpenAI.Codex_2p2nqsd0c76g0
+InstallLocation   : C:\Program Files\WindowsApps\OpenAI.Codex_26.1215.8310.0_x64__2p2nqsd0c76g0
+SignatureKind     : Store
+
+Name              : OpenAI.CodexPrimaryRuntime.v26-1221-1159-0
+Version           : 26.1221.1159.0
+PackageFamilyName : OpenAI.CodexPrimaryRuntime.v26-1221-1159-0_3k8sg7r9htsxt
+InstallLocation   : C:\Program
+                    Files\WindowsApps\OpenAI.CodexPrimaryRuntime.v26-1221-1159-0_26.1221.1159.0_x64__3k8sg7r9htsxt
+SignatureKind     : Developer
+
+--- processos
+5996 <- 1488  TYPE= UDD=
+41012 <- 13172 C:\Program Files\WindowsApps\OpenAI.Codex_26.1215.8310.0_x64__2p2nqsd0c76g0\app\ChatGPT.exe TYPE= UDD=
+1260 <- 41012 C:\Program Files\WindowsApps\OpenAI.Codex_26.1215.8310.0_x64__2p2nqsd0c76g0\app\ChatGPT.exe TYPE=--type=crashpad-handler UDD=--user-data-dir=C:\Users\<USUARIO>\AppData\Roaming\Codex\web\Codex
+12024 <- 1260 C:\Program Files\WindowsApps\OpenAI.Codex_26.1215.8310.0_x64__2p2nqsd0c76g0\app\ChatGPT.exe TYPE=--type=crashpad-handler UDD=--user-data-dir=C:\Users\<USUARIO>\AppData\Roaming\Codex\web\Codex
+25328 <- 41012 C:\Program Files\WindowsApps\OpenAI.Codex_26.1215.8310.0_x64__2p2nqsd0c76g0\app\ChatGPT.exe TYPE=--type=gpu-process UDD=
+38128 <- 41012 C:\Program Files\WindowsApps\OpenAI.Codex_26.1215.8310.0_x64__2p2nqsd0c76g0\app\ChatGPT.exe TYPE=--type=utility UDD=
+42456 <- 41012 C:\Program Files\WindowsApps\OpenAI.Codex_26.1215.8310.0_x64__2p2nqsd0c76g0\app\ChatGPT.exe TYPE=--type=utility UDD=
+30224 <- 41012 C:\Program Files\WindowsApps\OpenAI.Codex_26.1215.8310.0_x64__2p2nqsd0c76g0\app\ChatGPT.exe TYPE=--type=utility UDD=
+34852 <- 41012 C:\Program Files\WindowsApps\OpenAI.Codex_26.1215.8310.0_x64__2p2nqsd0c76g0\app\ChatGPT.exe TYPE=--type=renderer UDD=
+14548 <- 30224 C:\Program Files\WindowsApps\OpenAI.Codex_26.1215.8310.0_x64__2p2nqsd0c76g0\app\resources\codex.exe TYPE= UDD=
+10044 <- 41012 C:\Program Files\WindowsApps\OpenAI.Codex_26.1215.8310.0_x64__2p2nqsd0c76g0\app\ChatGPT.exe TYPE=--type=utility UDD=
+36924 <- 41012 C:\Program Files\WindowsApps\OpenAI.Codex_26.1215.8310.0_x64__2p2nqsd0c76g0\app\resources\cua_node\bin\node_modules\@oai\sky\bin\windows\swift\x64\codex-computer-use-swift.exe TYPE= UDD=
+26336 <- 41012 C:\Program Files\WindowsApps\OpenAI.Codex_26.1215.8310.0_x64__2p2nqsd0c76g0\app\resources\codex.exe TYPE= UDD=
+40072 <- 41012 C:\Program Files\WindowsApps\OpenAI.CodexPrimaryRuntime.v26-1218-836-0_26.1218.836.0_x64__3k8sg7r9htsxt\dependencies\node\bin\node.exe TYPE= UDD=
+42484 <- 41012 C:\Program Files\WindowsApps\OpenAI.Codex_26.1215.8310.0_x64__2p2nq
+[... 153 caracteres cortados ...]
+es\cua_node\bin\node_repl.exe TYPE= UDD=
+33752 <- 14548 C:\Program Files\WindowsApps\OpenAI.Codex_26.1215.8310.0_x64__2p2nqsd0c76g0\app\resources\cua_node\bin\node_repl.exe TYPE= UDD=
+31640 <- 14548 C:\Program Files\WindowsApps\OpenAI.Codex_26.1215.8310.0_x64__2p2nqsd0c76g0\app\resources\cua_node\bin\node_repl.exe TYPE= UDD=
+39512 <- 20788 C:\Program Files\WindowsApps\OpenAI.Codex_26.1215.8310.0_x64__2p2nqsd0c76g0\app\resources\cua_node\bin\node.exe TYPE= UDD=
+40848 <- 14548 C:\Program Files\WindowsApps\OpenAI.Codex_26.1215.8310.0_x64__2p2nqsd0c76g0\app\resources\codex-code-mode-host.exe TYPE= UDD=
+13624 <- 41012 C:\Program Files\WindowsApps\OpenAI.Codex_26.1215.8310.0_x64__2p2nqsd0c76g0\app\ChatGPT.exe TYPE=--type=renderer UDD=
+8340 <- 41012 C:\Program Files\WindowsApps\OpenAI.Codex_26.1215.8310.0_x64__2p2nqsd0c76g0\app\ChatGPT.exe TYPE=--type=renderer UDD=
+--- pastas
+C:\Users\<USUARIO>\.codex : True
+C:\Users\<USUARIO>\AppData\Roaming\Codex : False
+C:\Users\<USUARIO>\AppData\Roaming\ChatGPT : False
+C:\Users\<USUARIO>\AppData\Local\Codex : False
+C:\Users\<USUARIO>\AppData\Local\OpenAI : True
+C:\Users\<USUARIO>\AppData\Local\Programs\ChatGPT : False
+C:\Users\<USUARIO>\AppData\Local\Programs\Codex : False
+C:\Users\<USUARIO>\AppData\Local\Packages\OpenAI.Codex_2p2nqsd0c76g0
+C:\Users\<USUARIO>\AppData\Local\Packages\OpenAI.CodexPrimaryRuntime.v26-1218-836-0_3k8sg7r9htsxt
+C:\Users\<USUARIO>\AppData\Local\Packages\OpenAI.CodexPrimaryRuntime.v26-1221-1159-0_3k8sg7r9htsxt
+CODEX_HOME=
+
+### 2026-12-22 21:26:30 UTC | Bash | Lê o manifesto do app e procura o tratamento de perfil e instância única no código empacotado
+
+--- comando
+A="/c/Program Files/WindowsApps/OpenAI.Codex_26.1215.8310.0_x64__2p2nqsd0c76g0"; cat "$A/AppxManifest.xml" | head -c 9000; echo; ls -la "$A/app" "$A/app/resources" | head -80
+F="$A/app/resources/app.asar"
+for k in requestSingleInstanceLock user-data-dir CODEX_ELECTRON_USER_DATA_PATH 'setPath\(' 'CODEX_HOME' 'second-instance' 'process\.windowsStore'; do echo "=== $k"; grep -aoE ".{0,260}$k.{0,260}" "$F" | head -8; done
+
+--- saida
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10" xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10" xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3" xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5" xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10" xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10" xmlns:uap11="http://schemas.microsoft.com/appx/manifest/uap/windows10/11" xmlns:uap15="http://schemas.microsoft.com/appx/manifest/uap/windows10/15" xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities" xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10" xmlns:desktop2="http://schemas.microsoft.com/appx/manifest/desktop/windows10/2" xmlns:desktop4="http://schemas.microsoft.com/appx/manifest/desktop/windows10/4" xmlns:desktop5="http://schemas.microsoft.com/appx/manifest/desktop/windows10/5" xmlns:desktop6="http://schemas.microsoft.com/appx/manifest/desktop/windows10/6" xmlns:virtualization="http://schemas.microsoft.com/appx/manifest/virtualization/windows10" IgnorableNamespaces="uap uap3 uap5 desktop uap10 uap11 uap15 rescap com desktop2 desktop4 desktop5 desktop6 virtualization" xmlns:mp="http://schemas.microsoft.com/appx/2014/phone/manifest">
+  <Identity Name="OpenAI.Codex" ProcessorArchitecture="x64" Version="26.1215.8310.0" Publisher="CN=50BDFD77-8903-4850-9FFE-6E8522F64D5B" />
+  <Properties>
+    <DisplayName>ChatGPT</DisplayName>
+    <PublisherDisplayName>OpenAI</PublisherDisplayName>
+    <Logo>assets/icon.png</Logo>
+    <uap15:DependencyTarget>true</uap15:DependencyTarget>
+    <desktop6:RegistryWriteVirtualization>disabled</desktop6:RegistryWriteVirtualization>
+    <desktop6:FileSystemWriteVirtualization>disabled</desktop6:FileSystemWriteVirtualization>
+    <virtualization:FileSystemWriteVirtualization>
+      <virtualization:ExcludedDirectories>
+        <virtualization:ExcludedDirectory>$(KnownFolder:LocalAppData)\OpenAI</virtualization:ExcludedDirectory>
+      </virtualization:ExcludedDirectories>
+    </virtualization:FileSystemWriteVirtualization>
+    <virtualization:RegistryWriteVirtualization>
+      <virtualization:ExcludedKeys>
+        <virtualization:ExcludedKey>HKEY_CURRENT_USER\Software\Google\Chrome\NativeMessagingHosts</virtualization:ExcludedKey>
+      </virtualization:ExcludedKeys>
+    </virtualization:RegistryWriteVirtualization>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Resources>
+    <Resource Language="en-US" />
+  </Resources>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+    <rescap:Capability Name="uiAccess" />
+    <rescap:Capability Name="unvirtualizedResources" />
+    <rescap:Capability Name="packagedServices" />
+    <rescap:Capability Name="localSy
+[... 22016 caracteres cortados ...]
+indowManager).deliver(e)}catch(e){Q.reportNonFatal(e instanceof Error?e:"Failed to open window on second instance",{kind:"second-instance-open-window-failed"})}},tp=async(e,t)=>{if(!eH)return null;let r=eq.getPrimaryWindow(),n=r??await eK(e);return null==n?null:(e7.desktopNotificationManager.dismissByNavigationPath(e),null!=r&&t.navigateExistingWindow&&ta.navigateToRoute(n,e),tl(n),n)},tf=async
+X_ELECTRON_USER_DATA_PATH?.trim()}),ey=o.app.isPackaged&&!ew,eb=es.Y();if(!ew||o.app.requestSingleInstanceLock({startupTask:"startup-task"===eb})){u.h(()=>et.k.database());let e=m.q(ef);e.windowsActivation="interactive"===eb?m.U(process.argv):eb,ew&&o.app.on("second-instance",(t,a,r,n)=>{"object"==typeof n&&null!=n&&"startupTask"in n&&!0===n.startupTask||e.queueSecondInstanceArgs(a)}),o.app.whenReady().then(async()=>{if(ey&&await v.c(process.argv,S.$))return void o.app.exit(0);h.r();let{desktopSentry:t,appUpdates:r}=e;if(await ei
+=== process\.windowsStore
+pp?.app_memory,e.request?.headers&&delete e.request.headers["User-Agent"];let{release:n=ey(),environment:i=ev()}=r.getOptions();return e0({contexts:{app:{app_name:ef.app.name||ef.app.getName(),app_version:ef.app.getVersion(),build_type:process.mas?"app-store":process.windowsStore?"windows-store":void 0,app_memory:ef.app.getAppMetrics().reduce((e,t)=>e+1024*t.memory.workingSetSize,0),app_arch:process.arch},browser:{name:"Chrome"},chrome:{name:"Chrome",type:"runtime",version:process.versions.chrome},device:{family:"Desktop"},node:{name:
+
